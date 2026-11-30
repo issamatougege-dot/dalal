@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dalal</title>
+<meta name="description" content="Dalal : électricité, prix, trajets, urgences, démarches et tontines au Sénégal et en Côte d'Ivoire.">
+<meta name="theme-color" content="#0b6b3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dalal">
+<meta property="og:title" content="Dalal · le quotidien plus simple à Dakar et Abidjan">
+<meta property="og:description" content="Prix justes des trajets, coupures, pharmacies de garde, démarches, tontine, heures de prière. Gratuit, marche sans connexion.">
+<meta property="og:image" content="icon-512.png">
+<meta property="og:type" content="website">
+<style>
+/* VOICE everyday: a working app for Dakar and Abidjan, written for people in a hurry
+   IDEA a helpful neighbour's notebook: every fact says where it comes from
+   PICTURE big task tiles on the home screen, then one answer per screen
+   COLOUR white ground, deep green lead, sun yellow for "exemple", red for cuts (orange in CI)
+   TYPE system sans (works without network), heavy for prices and answers
+   LAYOUT one column at phone width, centred at 480px on larger screens */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1410);--ink:light-dark(#0f1a14,#eef3ef);--mute:light-dark(#56645c,#9fb0a6);--line:light-dark(#dfe6e1,#24352c);--soft:light-dark(#eaf2ec,#24362c);--card:light-dark(#ffffff,#15221b);--g:light-dark(#0b6b3a,#3fbf78);--gd:#0b6b3a;--y:#f5b700;--r:#d6312b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body.ci{--r:#e8700f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+a.btn[href^="tel:"]{white-space:nowrap}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{max-width:480px;margin:0 auto;height:100%;display:flex;flex-direction:column;border-inline:1px solid var(--line)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;border-bottom:1px solid var(--line)}
+header b{font-size:20px;letter-spacing:-.02em;color:var(--g)}
+header small{display:block;color:var(--mute);font-size:13px}
+main{flex:1;overflow-y:auto;padding:12px 16px 24px}
+nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{border:0;background:none;color:var(--mute);font:500 12px system-ui,sans-serif;padding:8px 0 6px;display:grid;justify-items:center;gap:2px;min-height:56px;cursor:pointer}
+nav svg{width:24px;height:24px}
+nav button[aria-current=true]{color:var(--g);font-weight:700}
+h1{font-size:26px;letter-spacing:-.02em;line-height:1.1;margin:4px 0 4px}
+h2{font-size:17px;margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+h2 small{font-size:13px;font-weight:500;color:var(--mute)}
+.sub{color:var(--mute);font-size:15px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.card.hot{border-left:5px solid var(--r)}
+.card.green{background:var(--gd);color:#fff;border:0}
+.card.green .sub{color:#d5eee0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .l{min-width:0;flex:1 1 auto}
+.row>b,.row>div:last-child:not(.l),.row>span:last-child{flex:none}
+.row .l span{display:block;color:var(--mute);font-size:13px}
+.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
+.day{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;margin:10px 0 4px}
+.day i{height:26px;border-radius:4px;background:var(--soft)}
+.day i.off{background:var(--r)}
+.day i.rep{background:repeating-linear-gradient(45deg,var(--r) 0 4px,transparent 4px 8px)}
+.day i.now{outline:2px solid var(--ink);outline-offset:1px}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.big{font-size:clamp(26px,8.2vw,36px);font-weight:800;letter-spacing:-.02em;color:var(--g);line-height:1.1}
+.btn{border:0;border-radius:12px;background:var(--gd);color:#fff;font:600 15px system-ui,sans-serif;padding:11px 14px;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.alt{background:var(--soft);color:var(--ink)}
+.btn.warn{background:var(--r)}
+.btn.sm{padding:6px 12px;min-height:38px;font-size:14px}
+.btn.full{width:100%;margin-top:10px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+input,select,textarea{width:100%;font:16px system-ui,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--gd);flex:none}
+.chk{display:flex;gap:10px;align-items:center;padding:6px 0;color:var(--ink);margin:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.tile{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:14px;text-align:left;color:var(--ink);cursor:pointer;min-height:96px;display:flex;flex-direction:column;gap:6px;font:700 16px system-ui,sans-serif}
+.tile svg{width:28px;height:28px;color:var(--g)}
+.tile span{font-weight:400;font-size:13px;color:var(--mute)}
+.pick{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px;text-align:left;font:600 15px system-ui,sans-serif;color:var(--ink);cursor:pointer;min-height:56px}
+.pick span{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.pick[aria-pressed=true]{border-color:var(--gd);box-shadow:inset 0 0 0 2px var(--gd)}
+.steps{display:flex;gap:4px;margin:8px 0}
+.steps i{flex:1;height:8px;border-radius:4px;background:var(--soft)}
+.steps i.ok{background:var(--g)}.steps i.cur{background:var(--y)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--ink);white-space:nowrap}
+.tag.ex{background:var(--y);color:#1a1300}
+.tag.off{background:var(--gd);color:#fff}
+.tag.me{background:var(--soft);color:var(--ink)}
+.empty{color:var(--mute);text-align:center;padding:14px 8px}
+.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;z-index:9}
+.ring{width:100%;max-width:300px;display:block;margin:0 auto}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.why{margin-top:10px;font-size:14px;border-top:1px dashed var(--line);padding-top:8px}
+.why summary{cursor:pointer;font-weight:600;color:var(--g)}
+.why p,.why li{color:var(--ink);margin:6px 0}
+.why ul{padding-left:18px;margin:6px 0}
+details summary{cursor:pointer;font-weight:600;padding:6px 0}
+.swap{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:end}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:8}
+.sheet>div{background:var(--bg);width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:92%;overflow-y:auto}
+.icon-btn{border:1px solid var(--line);background:var(--card);border-radius:12px;width:44px;height:44px;display:grid;place-items:center;color:var(--ink);cursor:pointer;flex:none}
+.call{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.call:first-of-type{border-top:0}
+.call b.n{font-size:22px}
+ol.how{padding-left:20px;margin:8px 0 0}
+ol.how li{margin:4px 0}
+@media(min-width:700px){body{background:var(--soft)}#app{background:var(--bg)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div><b>Dalal</b> <span class="tag ex" id="demoTag" hidden>Exemples affichés</span><small id="where"></small></div>
+    <button class="icon-btn" id="profileBtn" aria-label="Profil et réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+  </header>
+  <main id="main"></main>
+  <nav id="nav"></nav>
+</div>
+<div id="sheet"></div>
+<script src="config.js" onerror="void 0"></script>
+<script>
+{
+/* =====================================================================
+   DONNÉES
+   Chaque information porte sa source :
+   - "off"  : officielle et vérifiée (date et source indiquées)
+   - "me"   : saisie par l'usager lui-même
+   - "ex"   : exemple de démonstration, visible seulement en version d'essai
+   ===================================================================== */
+const DATA={
+ sn:{label:'Sénégal',city:'Dakar',langs:['fr','wo'],power:'Senelec',
+  // Lieux de la région de Dakar, coordonnées approximatives du centre du quartier. brt = desservi par le BRT.
+  places:[["Plateau",14.668,-17.432,1,"Dakar – Plateau et Médina","Dakar"],["Petersen / Sandaga",14.672,-17.437,1,"Dakar – Plateau et Médina","Dakar"],["Médina",14.683,-17.447,0,"Dakar – Plateau et Médina","Dakar"],["Rebeuss",14.676,-17.445,0,"Dakar – Plateau et Médina","Dakar"],["Gueule Tapée",14.688,-17.452,0,"Dakar – Plateau et Médina","Dakar"],["Fass",14.69,-17.447,0,"Dakar – Plateau et Médina","Dakar"],["Colobane",14.693,-17.444,0,"Dakar – Plateau et Médina","Dakar"],["Fann",14.689,-17.465,0,"Dakar – Fann, Point E, Mermoz","Dakar"],["Fann Résidence",14.693,-17.471,0,"Dakar – Fann, Point E, Mermoz","Dakar"],["Point E",14.694,-17.458,0,"Dakar – Fann, Point E, Mermoz","Dakar"],["Amitié",14.7,-17.455,0,"Dakar – Fann, Point E, Mermoz","Dakar"],["Mermoz",14.707,-17.476,0,"Dakar – Fann, Point E, Mermoz","Dakar"],["Sacré-Cœur",14.718,-17.47,0,"Dakar – Fann, Point E, Mermoz","Dakar"],["Sicap Baobabs",14.708,-17.466,0,"Dakar – Fann, Point E, Mermoz","Dakar"],["Grand Dakar",14.705,-17.452,1,"Dakar – Grand Dakar, HLM, Liberté","Dakar"],["Biscuiterie",14.712,-17.446,0,"Dakar – Grand Dakar, HLM, Liberté","Dakar"],["HLM",14.711,-17.443,0,"Dakar – Grand Dakar, HLM, Liberté","Dakar"],["Castors",14.718,-17.447,0,"Dakar – Grand Dakar, HLM, Liberté","Dakar"],["Derklé",14.716,-17.451,0,"Dakar – Grand Dakar, HLM, Liberté","Dakar"],["Dieuppeul",14.716,-17.457,0,"Dakar – Grand Dakar, HLM, Liberté","Dakar"],["Sicap Liberté",14.716,-17.463,1,"Dakar – Grand Dakar, HLM, Liberté","Dakar"],["Liberté 6",14.727,-17.461,1,"Dakar – Grand Dakar, HLM, Liberté","Dakar"],["Zone de Captage",14.738,-17.446,0,"Dakar – Grand Dakar, HLM, Liberté","Dakar"],["Hann Bel-Air",14.716,-17.425,0,"Dakar – Hann et Bel-Air","Dakar"],["Hann Maristes",14.738,-17.42,0,"Dakar – Hann et Bel-Air","Dakar"],["Hann Village",14.728,-17.418,0,"Dakar – Hann et Bel-Air","Dakar"],["Ouakam",14.724,-17.488,0,"Dakar – Ouakam, Ngor, Yoff","Dakar"],["Mamelles",14.73,-17.502,0,"Dakar – Ouakam, Ngor, Yoff","Dakar"],["Almadies",14.745,-17.515,0,"Dakar – Ouakam, Ngor, Yoff","Dakar"],["Ngor",14.751,-17.514,0,"Dakar – Ouakam, Ngor, Yoff","Dakar"],["Ouest Foire",14.743,-17.472,0,"Dakar – Ouakam, Ngor, Yoff","Dakar"],["Nord Foire",14.747,-17.462,0,"Dakar – Ouakam, Ngor, Yoff","Dakar"],["Yoff",14.757,-17.473,0,"Dakar – Ouakam, Ngor, Yoff","Dakar"],["Grand Yoff",14.735,-17.455,1,"Dakar – Grand Yoff, Parcelles","Dakar"],["Khar Yalla",14.73,-17.447,0,"Dakar – Grand Yoff, Parcelles","Dakar"],["Patte d'Oie",14.746,-17.442,0,"Dakar – Grand Yoff, Parcelles","Dakar"],["Grand Médine",14.752,-17.437,1,"Dakar – Grand Yoff, Parcelles","Dakar"],["Parcelles Assainies",14.763,-17.439,1,"Dakar – Grand Yoff, Parcelles","Dakar"],["Cambérène",14.77,-17.425,0,"Dakar – Grand Yoff, Parcelles","Dakar"],["Dalifort",14.744,-17.412,0,"Pikine","Dakar"],["Pikine Ouest",14.752,-17.398,0,"Pikine","Dakar"],["Pikine Est",14.757,-17.383,0,"Pikine","Dakar"],["Pikine Nord",14.765,-17.392,0,"Pikine","Dakar"],["Guinaw Rail",14.746,-17.383,0,"Pikine","Dakar"],["Thiaroye Gare",14.752,-17.369,0,"Pikine","Dakar"],["Thiaroye sur Mer",14.744,-17.36,0,"Pikine","Dakar"],["Djiddah Thiaroye Kao",14.763,-17.373,0,"Pikine","Dakar"],["Tivaouane Diacksao",14.748,-17.348,0,"Pikine","Dakar"],["Diamaguène Sicap Mbao",14.758,-17.343,0,"Pikine","Dakar"],["Mbao",14.737,-17.326,0,"Pikine","Dakar"],["Golf Sud",14.775,-17.402,1,"Guédiawaye","Dakar"],["Sam Notaire",14.784,-17.398,1,"Guédiawaye","Dakar"],["Ndiarème Limamoulaye",14.782,-17.385,0,"Guédiawaye","Dakar"],["Wakhinane Nimzatt",14.789,-17.39,0,"Guédiawaye","Dakar"],["Médina Gounass",14.773,-17.383,0,"Guédiawaye","Dakar"],["Yeumbeul Sud",14.772,-17.35,0,"Keur Massar","Dakar"],["Yeumbeul Nord",14.783,-17.355,0,"Keur Massar","Dakar"],["Malika",14.799,-17.335,0,"Keur Massar","Dakar"],["Keur Massar",14.783,-17.311,0,"Keur Massar","Dakar"],["Jaxaay",14.762,-17.262,0,"Keur Massar","Dakar"],["Rufisque",14.716,-17.273,0,"Rufisque et environs","Dakar"],["Tivaouane Peulh",14.8,-17.29,0,"Rufisque et environs","Dakar"],["Bambilor",14.784,-17.198,0,"Rufisque et environs","Dakar"],["Sangalkam",14.787,-17.226,0,"Rufisque et environs","Dakar"],["Lac Rose",14.838,-17.235,0,"Rufisque et environs","Dakar"],["Bargny",14.698,-17.223,0,"Rufisque et environs","Dakar"],["Diamniadio",14.719,-17.183,0,"Rufisque et environs","Dakar"],["Sébikotane",14.744,-17.135,0,"Rufisque et environs","Dakar"],["Yène",14.62,-17.15,0,"Rufisque et environs","Dakar"],["Aéroport AIBD",14.67,-17.073,0,"Rufisque et environs","Dakar"]],
+  // Estimations Dalal (non officielles) : à recaler avec les prix payés signalés par les usagers.
+  modes:[{n:'Taxi',d:'prix à négocier avant de monter',base:500,km:200,kmh:18},{n:'Car rapide / Tata',d:'prix par trajet, peu dépendant de la distance',base:150,km:10,kmh:12,cap:350},{n:'Moto-taxi (Jakarta)',d:'surtout en banlieue',base:300,km:120,kmh:25}],
+  official:{
+   riz:{n:'Riz brisé ordinaire',u:'kg',p:300,where:'Région de Dakar',since:'6 janvier 2026',src:'Communiqué de la Primature',url:'https://www.primature.sn/publications/communiques-officiels/baisse-du-prix-du-riz-ordinaire-brise'},
+   hotline:'800 00 77 77',
+   fuel:{items:[['Supercarburant','litre',990],['Gasoil','litre',755],['Gaz butane','bouteille 6 kg',2885],['Gaz butane','bouteille 12,5 kg',6250]],since:'15 août 2026',src:'Communiqué de la Primature',url:'https://primature.sn/publications/communiques-officiels/ajustement-des-prix-des-carburants-compter-du-samedi-15-aout',note:'Gaz : prix de détail inchangés à cette date, tels qu\'affichés par <a href="https://totalenergies.sn/nos-produits/bouteilles-de-gaz">TotalEnergies Sénégal</a> (vérifié le 29 novembre 2026).'}},
+  brt:{p1:400,p2:500,since:'2026',src:'Tarifs SunuBRT : 400 FCFA dans une zone, 500 FCFA toutes zones. Ligne Petersen – Grand Dakar – Liberté – Grand Yoff – Parcelles – Guédiawaye, de 6 h à 21 h.'},
+  ter:'TER jusqu\'à l\'aéroport AIBD : 3 500 FCFA en 2e classe depuis une gare de Dakar, 3 000 FCFA depuis Diamniadio (tarifs annoncés en octobre 2026).',
+  urgences:[['SAMU','1515','ou le 15'],['Sapeurs-pompiers','18',''],['Police','17','']],
+  util:{power:{n:'Senelec',tel:'33 867 66 66',d:'service client et dépannage, 24 h/24',page:'https://www.facebook.com/senelecofficiel',pageN:'Annonces de Senelec (page officielle)'},water:{n:'SEN\'EAU',tel:'800 00 11 11',d:'numéro vert gratuit, coupure ou fuite',page:'https://www.seneau.sn/contacts/',pageN:'Contacts SEN\'EAU'}},
+  phSource:'Le tour de garde est fixé par l\'Ordre national des pharmaciens et les syndicats, et change chaque semaine.',
+  phSites:[['Pharmacies de garde (Senego)','https://senego.com/services/pharmacie-de-garde']],
+  exPh:[['Pharmacie Exemple A','Parcelles Assainies'],['Pharmacie Exemple B','Médina'],['Pharmacie Exemple C','Grand Yoff']],
+  concours:{channels:[['Avis de concours et textes officiels','https://fonctionpublique.gouv.sn'],['Dépôt des candidatures (plateforme PGDE)','https://emploi-fpublique.sec.gouv.sn'],['École nationale d\'administration (ENA)','https://ena.sn'],['Justice (CFJ)','https://cfj.sn'],['Armées','https://formations.armee.sn'],['Gendarmerie','https://gendarmerie.sn'],['Police nationale','https://policenationale.gouv.sn'],['Douanes','https://ecoledesdouanes.sn'],['Administration pénitentiaire','https://administrationpenitentiaire.sn'],['Sapeurs-pompiers','https://sapeurspompiers.gouv.sn'],['ENSAE (statistique)','https://ensae.sn']],note:'Les résultats officiels paraissent sur le site du corps ou de l\'école et au Journal officiel.'},
+  betting:{def:false,reg:'LONASE (Loterie nationale sénégalaise)',list:['Lonase.bet','Lonase 22bet','Lonase Way','Lonase-Loto-Sénégal','PMU Online','PMU Sénégal','Sunubet','Betclic','Bwinners','Linebet','Mojabet','Melbet','Megalink','Betsama','LPbet','Service Online International (1xBet)','Click Digital Marketing'],since:'1er juillet 2026',url:'https://www.dakaractu.com/Jeux-en-ligne-la-LONASE-publie-la-liste-des-plateformes-autorisees-et-met-les-parieurs-en-garde-contre-les-sites_a273342.html',note:'Selon la LONASE, toute plateforme absente de cette liste est clandestine : vos gains et vos données ne sont pas protégés.',help:'Parlez-en à un médecin ou à un centre de santé : la dépendance au jeu se soigne.'},
+  catalogue:'Au Sénégal, l\'ARTP (régulateur) a présenté en janvier 2026 l\'outil « CATALOGUE » pour comparer les offres des opérateurs.',
+  docs:[
+   {id:'naissance',n:'Copie d\'acte de naissance',w:'Mairie (état civil) du lieu de naissance',online:'En partie : copies proposées sur le portail e-senegal.sn, et plateforme « Sama état civil » en test depuis février 2026 dans 5 communes (Mbacké, Diakhao, Golf Sud, Ouakam, Cambérène). Ailleurs : au guichet.',pieces:['Numéro, année et lieu de l\'acte de naissance','Pièce d\'identité du demandeur']},
+   {id:'casier',n:'Casier judiciaire (bulletin n° 3)',w:'Greffe du tribunal du lieu de naissance',online:'Annoncé sur e-senegal.sn : vérifiez s\'il est disponible pour votre tribunal. Sinon au greffe.',pieces:['Copie d\'acte de naissance','Copie de la pièce d\'identité','Timbre fiscal si demandé']},
+   {id:'cni',n:'Carte d\'identité (CNI)',w:'Commissariat ou centre d\'identification',online:'Non : présence obligatoire (photo et empreintes).',pieces:['Copie d\'acte de naissance','Certificat de résidence','Ancienne carte en cas de renouvellement']},
+   {id:'passeport',n:'Passeport',w:'Service des passeports',online:'Non : présence obligatoire (photo et empreintes).',pieces:['Carte d\'identité','Copie d\'acte de naissance','Paiement des frais']},
+   {id:'residence',n:'Certificat de résidence',w:'Commissariat ou délégué de quartier',online:'Non.',pieces:['Pièce d\'identité','Témoin ou facture au nom du demandeur']}]},
+ ci:{label:"Côte d'Ivoire",city:'Abidjan',langs:['fr','dyu'],power:'CIE',
+  places:[["Plateau",5.322,-4.017,0,"Abidjan – Plateau","Abidjan"],["Adjamé",5.355,-4.025,0,"Abidjan – Adjamé","Abidjan"],["Adjamé 220 Logements",5.367,-4.017,0,"Abidjan – Adjamé","Abidjan"],["Gare routière d'Adjamé",5.358,-4.022,0,"Abidjan – Adjamé","Abidjan"],["Attécoubé",5.335,-4.04,0,"Abidjan – Attécoubé","Abidjan"],["Locodjro",5.33,-4.055,0,"Abidjan – Attécoubé","Abidjan"],["Abobo Gare",5.418,-4.02,0,"Abidjan – Abobo","Abidjan"],["Abobo Baoulé",5.44,-4.01,0,"Abidjan – Abobo","Abidjan"],["Avocatier",5.43,-4.035,0,"Abidjan – Abobo","Abidjan"],["Anador",5.405,-4.025,0,"Abidjan – Abobo","Abidjan"],["PK 18",5.455,-4.045,0,"Abidjan – Abobo","Abidjan"],["Yopougon Siporex",5.336,-4.068,0,"Abidjan – Yopougon","Abidjan"],["Yopougon Selmer",5.348,-4.06,0,"Abidjan – Yopougon","Abidjan"],["Yopougon Toits Rouges",5.344,-4.08,0,"Abidjan – Yopougon","Abidjan"],["Niangon",5.33,-4.095,0,"Abidjan – Yopougon","Abidjan"],["Andokoi",5.36,-4.075,0,"Abidjan – Yopougon","Abidjan"],["Ananeraie",5.355,-4.088,0,"Abidjan – Yopougon","Abidjan"],["Yopougon Kouté",5.32,-4.075,0,"Abidjan – Yopougon","Abidjan"],["Cocody Centre",5.346,-3.995,0,"Abidjan – Cocody","Abidjan"],["Danga",5.338,-4.003,0,"Abidjan – Cocody","Abidjan"],["Ambassades",5.34,-3.99,0,"Abidjan – Cocody","Abidjan"],["Deux Plateaux",5.37,-3.998,0,"Abidjan – Cocody","Abidjan"],["Angré",5.395,-3.985,0,"Abidjan – Cocody","Abidjan"],["Bonoumin",5.365,-3.975,0,"Abidjan – Cocody","Abidjan"],["Riviera 2",5.36,-3.965,0,"Abidjan – Cocody","Abidjan"],["Riviera 3",5.368,-3.955,0,"Abidjan – Cocody","Abidjan"],["Riviera Palmeraie",5.375,-3.945,0,"Abidjan – Cocody","Abidjan"],["Faya",5.38,-3.92,0,"Abidjan – Cocody","Abidjan"],["Treichville",5.3,-4.008,0,"Abidjan – Treichville et Marcory","Abidjan"],["Marcory Zone 4",5.29,-3.985,0,"Abidjan – Treichville et Marcory","Abidjan"],["Biétry",5.28,-3.98,0,"Abidjan – Treichville et Marcory","Abidjan"],["Anoumabo",5.3,-3.975,0,"Abidjan – Treichville et Marcory","Abidjan"],["Koumassi",5.291,-3.95,0,"Abidjan – Koumassi et Port-Bouët","Abidjan"],["Koumassi Remblais",5.298,-3.94,0,"Abidjan – Koumassi et Port-Bouët","Abidjan"],["Port-Bouët",5.255,-3.93,0,"Abidjan – Koumassi et Port-Bouët","Abidjan"],["Vridi",5.26,-4.01,0,"Abidjan – Koumassi et Port-Bouët","Abidjan"],["Gonzagueville",5.245,-3.88,0,"Abidjan – Koumassi et Port-Bouët","Abidjan"],["Aéroport FHB",5.254,-3.926,0,"Abidjan – Koumassi et Port-Bouët","Abidjan"],["Bingerville",5.355,-3.885,0,"Abidjan – Bingerville, Anyama, Songon","Abidjan"],["Anyama",5.494,-4.052,0,"Abidjan – Bingerville, Anyama, Songon","Abidjan"],["Songon",5.31,-4.255,0,"Abidjan – Bingerville, Anyama, Songon","Abidjan"],["Grand-Bassam",5.205,-3.74,0,"Grand-Bassam","Abidjan"],["Yamoussoukro Centre (Habitat)",6.82,-5.277,0,"Yamoussoukro","Yamoussoukro"],["Gare routière de Yamoussoukro",6.822,-5.281,0,"Yamoussoukro","Yamoussoukro"],["Basilique",6.811,-5.297,0,"Yamoussoukro","Yamoussoukro"],["Assabou",6.83,-5.265,0,"Yamoussoukro","Yamoussoukro"],["Dioulakro",6.825,-5.285,0,"Yamoussoukro","Yamoussoukro"],["Kokrenou",6.835,-5.29,0,"Yamoussoukro","Yamoussoukro"],["Morofé",6.805,-5.27,0,"Yamoussoukro","Yamoussoukro"],["N'Zuessy",6.84,-5.275,0,"Yamoussoukro","Yamoussoukro"],["Fondation Houphouët-Boigny",6.818,-5.264,0,"Yamoussoukro","Yamoussoukro"]],
+  modes:[{n:'Taxi compteur',d:'demandez le compteur au départ',base:400,km:250,kmh:18},{n:'Woro-woro',d:'taxi partagé, surtout dans une même commune',base:300,km:25,kmh:15,cap:600},{n:'Gbaka',d:'minibus entre communes',base:200,km:15,kmh:14,cap:500}],
+  cityModes:{Yamoussoukro:[{n:'Taxi ville',d:'taxi partagé dans la ville',base:250,km:40,kmh:20,cap:700},{n:'Taxi en course',d:'taxi pour vous seul, prix à négocier',base:500,km:150,kmh:22}]},
+  intercity:'Trajet entre deux villes : prenez un car de voyage à la gare routière (à Abidjan, gare routière d\'Adjamé). Le prix dépend de la compagnie et du confort : demandez-le au guichet.',
+  official:{hotline:null,
+   fuel:{items:[['Super sans plomb','litre',905],['Gasoil','litre',725],['Pétrole lampant','litre',780],['Gaz butane','bouteille 6 kg',2000],['Gaz butane','bouteille 12,5 kg',5200]],since:'novembre 2026',src:'Prix plafonds du mois (Direction générale des Hydrocarbures, via KOACI)',url:'https://www.koaci.com/article/2026/11/01/cote-divoire/societe/cote-divoire-pas-de-changement-a-la-pompe-des-prix-des-produits-petroliers-pour-le-mois-de-novembre_202168.html',note:'Revus chaque mois : Dalal affichera les nouveaux prix dès leur publication le 1er du mois.'}},
+  brt:null,ter:null,
+  tip:'Bus SOTRA : le ticket peut se payer avec Wave. Le BRT Yopougon – Bingerville n\'est pas encore en service : mise en service annoncée pour début 2029 (Primature, 9 novembre 2026).',
+  urgences:[['Secours médical (SAMU)','185',''],['Sapeurs-pompiers','180',''],['Police','170','ou 110 / 111']],
+  util:{power:{n:'CIE',tel:'179',d:'centre de relation client et dépannage, 24 h/24',page:'https://www.facebook.com/PageofficielleCIE',pageN:'Annonces de la CIE (page officielle)'},water:{n:'SODECI',tel:'175',d:'assistance et dépannage, 24 h/24 · WhatsApp 05 84 175 175',page:'https://sodeci.ci/',pageN:'Site de la SODECI'}},
+  phSource:'Le tour de garde est organisé par les pharmaciens et publié chaque semaine.',
+  phSites:[['Pharmacies de garde (Abidjan.net)','https://business.abidjan.net/pharmacies-de-garde'],['Pharmacies de garde (AnnuaireCI)','https://annuaireci.com/pharmacies-de-garde/abidjan/']],
+  exPh:[['Pharmacie Exemple A','Yopougon'],['Pharmacie Exemple B','Cocody'],['Pharmacie Exemple C','Adjamé']],
+  concours:{channels:[['Concours et résultats de la Fonction publique','https://www.fonctionpublique.gouv.ci'],['Réclamations sur les résultats (CRUC)','https://www.logirec.ci']],note:'Les résultats des concours administratifs sont publiés sur le site du ministère de la Fonction publique.'},
+  betting:{def:true,reg:'ARJH (Autorité de régulation des jeux de hasard) et LONACI',list:null,since:'octobre 2026',url:'https://www.koaci.com/article/2026/10/29/cote-divoire/societe/cote-divoire-jeux-de-hasard-un-marche-de-plus-de-922-milliards-fcfa-sous-haute-surveillance-larjh-sort-lartillerie-lourde-contre-les-operateurs-illegaux_202107.html',note:'La LONACI agrée 16 opérateurs en ligne ; l\'ARJH a bloqué 55 sites de paris illégaux depuis 2022. Avant de jouer, vérifiez auprès de la LONACI que le site est agréé.',help:'Le CIERPA accompagne les joueurs dépendants en partenariat avec l\'ARJH. Un médecin peut aussi vous orienter.'},
+  catalogue:null,
+  docs:[
+   {id:'naissance',n:'Extrait d\'acte de naissance',w:'Mairie (état civil) du lieu de naissance',online:'À vérifier auprès de votre mairie.',pieces:['Références de l\'acte (numéro, année)','Pièce d\'identité du demandeur']},
+   {id:'casier',n:'Casier judiciaire',w:'Tribunal du lieu de naissance',online:'À vérifier auprès du tribunal.',pieces:['Extrait d\'acte de naissance','Pièce d\'identité']},
+   {id:'cni',n:'Carte nationale d\'identité',w:'Centre d\'enrôlement (ONECI)',online:'Pré-enrôlement possible selon les périodes ; présence obligatoire pour les empreintes.',pieces:['Extrait d\'acte de naissance','Certificat de nationalité']},
+   {id:'residence',n:'Certificat de résidence',w:'Commissariat ou chef de quartier',online:'Non.',pieces:['Pièce d\'identité','Témoin ou facture au nom du demandeur']}]}
+};
+/* Date de la dernière vérification des informations qui évoluent (mise à jour toutes les 2 semaines) */
+const VERIFIED='2026-11-29';
+/* Fêtes : h = date hégirienne [mois, jour] (calcul Umm al-Qura, ± 1 jour), f = date fixe 'MM-JJ', e = jours après Pâques */
+const EVENTS=[
+ {k:'ramadan',n:{sn:'Début du Ramadan',ci:'Début du Ramadan'},h:[9,1],t:'mu',note:'Premier jour de jeûne'},
+ {k:'qadr',n:{sn:'Laylatoul Qadr (Nuit du Destin)',ci:'Nuit du Destin (Lailatoul Qadr)'},h:[9,27],t:'mu',note:'Nuit du 26 au 27 Ramadan'},
+ {k:'korite',n:{sn:'Korité (Aïd el-Fitr)',ci:'Ramadan (Aïd el-Fitr)'},h:[10,1],t:'mu',note:'Fin du Ramadan · jour férié'},
+ {k:'tabaski',n:{sn:'Tabaski (Aïd el-Kébir)',ci:'Tabaski (Aïd el-Kébir)'},h:[12,10],t:'mu',note:'Jour férié · pensez au mouton et au transport tôt'},
+ {k:'tamkharit',n:{sn:'Tamkharit (Achoura)',ci:'Achoura'},h:[1,10],t:'mu',note:'Nouvel an musulman + 9 jours'},
+ {k:'magal',n:{sn:'Grand Magal de Touba'},h:[2,18],t:'mu',note:'18 Safar · retour d\'exil de Cheikh Ahmadou Bamba · forte affluence sur les routes'},
+ {k:'gamou',n:{sn:'Gamou (Maouloud)',ci:'Maouloud'},h:[3,12],t:'mu',note:'Naissance du Prophète · Tivaouane, Kaolack, Ndiassane, Thiénaba…'},
+ {k:'noel',n:{sn:'Noël',ci:'Noël'},f:'12-25',t:'ch',note:'Jour férié'},
+ {k:'paques',n:{sn:'Lundi de Pâques',ci:'Lundi de Pâques'},e:1,t:'ch',note:'Jour férié'},
+ {k:'ascension',n:{sn:'Ascension',ci:'Ascension'},e:39,t:'ch',note:'Jour férié'},
+ {k:'pentecote',n:{sn:'Lundi de Pentecôte · pèlerinage de Popenguine',ci:'Lundi de Pentecôte'},e:50,t:'ch',note:'Jour férié'},
+ {k:'assomption',n:{sn:'Assomption',ci:'Assomption'},f:'08-15',t:'ch',note:'Jour férié'},
+ {k:'toussaint',n:{sn:'Toussaint',ci:'Toussaint'},f:'11-01',t:'ch',note:'Jour férié'},
+ {k:'an',n:{sn:'Jour de l\'an',ci:'Jour de l\'an'},f:'01-01',t:'na',note:'Jour férié'},
+ {k:'travail',n:{sn:'Fête du travail',ci:'Fête du travail'},f:'05-01',t:'na',note:'Jour férié'},
+ {k:'independance',n:{sn:'Fête de l\'indépendance',ci:'Fête de l\'indépendance'},f:{sn:'04-04',ci:'08-07'},t:'na',note:'Jour férié'},
+ {k:'paix',n:{ci:'Journée nationale de la paix'},f:'11-15',t:'na',note:'Jour férié'}];
+/* Dates officielles annoncées (CONACOC au Sénégal, COSIM en Côte d'Ivoire) : remplacent l'estimation. Clé : pays-fête-année */
+const CONFIRMED={};
+const TYPE={mu:'Musulman',ch:'Chrétien',na:'National'};
+const STEPS=['Rassembler les pièces','Déposer la demande','Attendre le retour','Retirer le document'];
+const PLANS=[
+ {id:'essentiel',n:'Essentiel',p:'Gratuit',d:'Électricité, prix, trajets, urgences, budget'},
+ {id:'jeune',n:'Pass Jeune',p:'100 FCFA / semaine',d:'+ tontine et carnet de démarches'},
+ {id:'plus',n:'Plus',p:'1 500 FCFA / mois',d:'+ tontines et démarches illimitées'},
+ {id:'pro',n:'Pro',p:'4 900 FCFA / mois',d:'+ accompagnement pour vos démarches'},
+ {id:'famille',n:'Famille diaspora',p:'5 € / mois',d:'Plus pour 5 proches, payé depuis l\'étranger'}];
+const T={
+ fr:{home:'Accueil',move:'Trajet',health:'Santé',papers:'Démarches',tontine:'Tontine',hi:'Bonjour'},
+ wo:{home:'Kër',move:'Yoon',health:'Wér',papers:'Kayit',tontine:'Natt',hi:'Nanga def'},
+ dyu:{home:'So',move:'Sira',health:'Kɛnɛya',papers:'Sɛbɛn',tontine:'Tɔn',hi:'I ni ce'}};
+const LANGN={fr:'Français',wo:'Wolof',dyu:'Dioula'};
+const ICON={home:'<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',move:'<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 000-6H9a3 3 0 010-6h6.5"/>',health:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>',papers:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/>',tontine:'<circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 9.5h4.5a2 2 0 010 4H10"/>',power:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',budget:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12h2M3 10h18"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M15 14.5a2.5 2.5 0 11-2.2-2.5 2 2 0 002.2 2.5z"/>',conc:'<path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/>',phone:'<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>',ball:'<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/><path d="M12 3v4M21 10.5l-5-.5M18 19l-3.5-4.5M6 19l3.5-4.5M3 10.5l5-.5"/>',gift:'<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z"/>'};
+
+/* ---------- Stockage local (les données restent sur le téléphone) ---------- */
+const KEY='dalal.v2';
+const blank=()=>({v:2,onboarded:false,demo:false,prayer:true,remind:{},concours:[],offers:[],bet:{show:null,adult:false,limit:0,log:[],pauseUntil:null},code:'',country:'sn',q:'Parcelles Assainies',lang:'fr',name:'',plan:'essentiel',outages:[],prices:[],fares:[],trips:[],myPh:[],dossiers:[],tontines:[],budget:[]});
+let S;try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=blank()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let tab='home',sub=null,ui={from:null,to:null};
+
+/* ---------- Outils ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=n=>Math.round(n).toLocaleString('fr-FR').replace(/ | /g,' ');
+const r50=n=>Math.round(n/50)*50;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>new Date().toISOString().slice(0,10);
+const hhmm=d=>new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const dmy=d=>new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const D=()=>DATA[S.country];
+const tr=k=>(T[S.lang]||T.fr)[k]||T.fr[k];
+const ic=(k,sz=24)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${ICON[k]}</svg>`;
+const SRC={off:'<span class="tag off">Officiel</span>',me:'<span class="tag me">Saisi par vous</span>',ex:'<span class="tag ex">Exemple</span>'};
+function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+const place=n=>D().places.find(p=>p[0]===n);
+function km(a,b){const A=place(a),B=place(b);if(!A||!B)return 0;const R=6371,rad=x=>x*Math.PI/180,dLa=rad(B[1]-A[1]),dLo=rad(B[2]-A[2]);const h=Math.sin(dLa/2)**2+Math.cos(rad(A[1]))*Math.cos(rad(B[1]))*Math.sin(dLo/2)**2;const s=2*R*Math.asin(Math.sqrt(h));return Math.max(1,Math.round(s*(s>50?1.17:1.35)*2)/2)}
+
+/* ---------- Données partagées entre usagers (serveur Dalal, facultatif) ----------
+   Si config.js définit window.DALAL_CLOUD = {url, key}, les signalements (coupures, prix payés)
+   sont envoyés de façon anonyme et Dalal affiche ce que signalent les voisins.
+   Sans serveur, tout reste sur le téléphone et l'appli fonctionne normalement. */
+const CLOUD=(()=>{try{const c=window.DALAL_CLOUD;return c&&c.url&&c.key?c:null}catch(e){return null}})();
+const CACHE_C={};
+async function cloudCall(path,body){if(!CLOUD)return null;try{const r=await fetch(CLOUD.url.replace(/\/$/,'')+'/rest/v1/'+path,{method:'POST',headers:{apikey:CLOUD.key,Authorization:'Bearer '+CLOUD.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)});if(!r.ok)return null;const t=await r.text();return t?JSON.parse(t):true}catch(e){return null}}
+function cloudSend(table,row){if(!CLOUD)return;if(!S.dev){S.dev=uid()+uid();save()}const rec={...row,device:S.dev};if(!navigator.onLine){S.queue=(S.queue||[]).concat([[table,rec]]).slice(-50);save();return}cloudCall(table,rec).then(ok=>{if(!ok){S.queue=(S.queue||[]).concat([[table,rec]]).slice(-50);save()}})}
+async function cloudFlush(){if(!CLOUD||!navigator.onLine||!(S.queue||[]).length)return;const q=S.queue;S.queue=[];save();for(const [t,r] of q){const ok=await cloudCall(t,r);if(!ok){S.queue.push([t,r])}}save()}
+async function cloudGet(fn,args){const k=fn+JSON.stringify(args),c=CACHE_C[k];if(c&&Date.now()-c.t<60000)return c.v;const v=await cloudCall('rpc/'+fn,args);if(v)CACHE_C[k]={t:Date.now(),v};return v}
+async function cloudRefresh(){
+ if(!CLOUD||!navigator.onLine)return;
+ const el=id=>document.getElementById(id);
+ if(el('cloudCuts')){const v=await cloudGet('quartier_coupures',{p_pays:S.country,p_quartier:S.q});const box=el('cloudCuts');if(box&&Array.isArray(v)){const L=v.filter(r=>r.n>0);box.innerHTML=L.length?L.map(r=>`<p style="margin:8px 0 0;font-weight:700;color:var(--r)">${r.n} voisin${r.n>1?'s':''} signale${r.n>1?'nt':''} ${r.kind==='eau'?'une coupure d\'eau':'une coupure de courant'} depuis ${hhmm(r.depuis)}</p>`).join(''):'<p class="note" style="margin-top:8px">Aucun voisin n\'a signalé de coupure ces 3 dernières heures.</p>'}}
+ if(el('cloudRiz')){const v=await cloudGet('riz_stats',{p_pays:S.country});const b=el('cloudRiz');if(b&&Array.isArray(v)&&v[0]&&v[0].n>0)b.innerHTML=`<div class="row"><div class="l"><b>Prix payé par les usagers</b><span>${v[0].n} signalement(s) sur 7 jours</span></div><b class="nw">${f(v[0].mediane)} FCFA</b></div>`}
+ if(el('cloudFare')&&ui.from&&ui.to){const v=await cloudGet('tarif_stats',{p_pays:S.country,p_a:ui.from,p_b:ui.to});(Array.isArray(v)?v:[]).forEach(r=>{const b=el('cloudFare-'+r.mode);if(b&&r.n>0)b.textContent=`Payé par ${r.n} usager${r.n>1?'s':''} : ${f(r.mediane)} FCFA (prix du milieu)`})}
+}
+window.addEventListener('online',()=>cloudFlush());
+
+/* ---------- Exemple de planning (version d'essai uniquement) ---------- */
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function exampleCuts(q,date){let h=hash(q+date);const n=h%3,out=[];for(let i=0;i<n;i++){h=Math.imul(h^(h>>>13),1103515245)>>>0;const s=8+(h%11),l=2+((h>>>8)%3);if(!out.some(([a,b])=>s<b+1&&s+l>a-1))out.push([s,Math.min(24,s+l)])}return out.sort((a,b)=>a[0]-b[0])}
+
+/* =====================================================================
+   ÉCRANS
+   ===================================================================== */
+/* ---------- Calendrier des fêtes ---------- */
+let HJ=null;
+function hijriMap(){if(HJ)return HJ;HJ={};try{const fm=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{day:'numeric',month:'numeric',timeZone:'UTC'});let t=Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth(),new Date().getUTCDate());for(let i=0;i<400;i++,t+=864e5){const o={};for(const x of fm.formatToParts(new Date(t)))o[x.type]=x.value;const key=(+o.month)+'-'+(+o.day);if(!HJ[key])HJ[key]=new Date(t).toISOString().slice(0,10)}}catch(e){HJ={}}return HJ}
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return Date.UTC(y,mo-1,da)}
+function upcoming(){
+ const c=S.country,t0=Date.parse(today()),y=new Date().getUTCFullYear(),out=[],hm=hijriMap();
+ for(const ev of EVENTS){const name=ev.n[c];if(!name)continue;let date=null,est=false;
+  if(ev.h){date=hm[ev.h[0]+'-'+ev.h[1]]||null;est=true}
+  else if(ev.f){const md=typeof ev.f==='string'?ev.f:ev.f[c];for(const yy of [y,y+1]){const d=`${yy}-${md}`;if(Date.parse(d)>=t0){date=d;break}}}
+  else if(ev.e!=null){for(const yy of [y,y+1]){const d=new Date(easter(yy)+ev.e*864e5).toISOString().slice(0,10);if(Date.parse(d)>=t0){date=d;break}}}
+  if(!date)continue;const conf=CONFIRMED[`${c}-${ev.k}-${date.slice(0,4)}`];if(conf){date=conf;est=false}
+  out.push({k:ev.k,n:name,date,est,note:ev.note,t:ev.t,days:Math.round((Date.parse(date)-t0)/864e5)})}
+ return out.sort((a,b)=>a.date.localeCompare(b.date));
+}
+const remindOn=k=>S.remind[k]!==false;
+const longDate=d=>new Date(d+'T12:00:00Z').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const inDays=n=>n===0?'aujourd\'hui':n===1?'demain':`dans ${n} jours`;
+function fetes(){
+ const list=upcoming(),hjOk=Object.keys(hijriMap()).length>0;
+ return `<button class="btn alt sm" data-a="closeSub">← Accueil</button><h1 style="margin-top:12px">Fêtes et rappels</h1><p class="sub">Les fêtes religieuses et les jours fériés des 12 prochains mois. Cochez celles dont vous voulez être prévenu.</p>
+ ${hjOk?'':'<p class="card hot" style="margin:12px 0 0">Votre téléphone ne sait pas calculer le calendrier hégirien : les fêtes musulmanes ne peuvent pas être affichées.</p>'}
+ <div class="card">${list.map(e=>`<div class="row"><label class="chk" style="flex:1 1 auto;align-items:flex-start"><input type="checkbox" data-a="remind" data-k="${e.k}" ${remindOn(e.k)?'checked':''}><span><b>${e.n}</b><span class="note" style="display:block;margin:2px 0 0">${longDate(e.date)} · ${inDays(e.days)}</span><span class="note" style="display:block;margin:2px 0 0">${TYPE[e.t]} · ${e.note}</span></span></label>${e.est?'<span class="tag ex">±1 jour</span>':'<span class="tag off">Officiel</span>'}</div>`).join('')}</div>
+ <details class="why"><summary>Pourquoi « ±1 jour » ?</summary><p>Les dates des fêtes musulmanes dépendent de l'observation du croissant lunaire. Dalal les calcule à l'avance (calendrier Umm al-Qura) ; la date officielle est annoncée quelques jours avant par la CONACOC au Sénégal ou le COSIM en Côte d'Ivoire. Dès l'annonce, Dalal affiche la date officielle (mise à jour toutes les deux semaines).</p><p>Autres événements confrériques (Appel des Layènes, Kazu Rajab, Magal de Porokhane…) : ajout prévu après vérification de leurs dates.</p></details>
+ <div class="card"><h2>Rappels automatiques</h2>
+ <p style="margin:6px 0 0">Dalal vous prévient ici <b>7 jours avant</b> chaque fête cochée. Pour une alarme sur votre téléphone, même appli fermée, ajoutez-les à votre agenda :</p>
+ <button class="btn full" data-a="icsFetes">Ajouter les fêtes cochées à mon agenda</button>
+ <button class="btn alt full" data-a="icsPrayer">Ajouter les heures de prière des 30 prochains jours</button>
+ <p class="note">Un fichier agenda (.ics) s'ouvre : acceptez de l'ajouter. Les fêtes sonnent la veille à 9 h ; les prières sonnent à l'heure de début.</p></div>`;
+}
+function ics(evs){
+ const z=s=>s.replace(/[,;\\]/g,m=>'\\'+m),stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+ const body=evs.map(e=>['BEGIN:VEVENT',`UID:${e.uid}@dalal`,`DTSTAMP:${stamp}`,e.allday?`DTSTART;VALUE=DATE:${e.start}`:`DTSTART:${e.start}`,e.allday?'':`DURATION:PT15M`,`SUMMARY:${z(e.title)}`,e.desc?`DESCRIPTION:${z(e.desc)}`:'','BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${z(e.title)}`,`TRIGGER:${e.trigger}`,'END:VALARM','END:VEVENT'].filter(Boolean).join('\r\n')).join('\r\n');
+ return 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Dalal//FR\r\nCALSCALE:GREGORIAN\r\n'+body+'\r\nEND:VCALENDAR\r\n';
+}
+function saveFile(name,text){if(window.claude&&typeof window.claude.use==='function'){sheet(`<h1>Rappels dans l'agenda</h1><p>Cet aperçu en ligne ne peut pas enregistrer de fichier agenda. Dans l'application Dalal installée sur le téléphone, ce bouton ajoute directement les rappels (fêtes, prières, concours) à votre agenda, avec une alarme.</p><p class="note">Les rappels dans l'appli (7 jours avant chaque fête cochée) fonctionnent déjà ici.</p><button class="btn full" data-a="closeSheetBtn">Compris</button>`);return}try{const u=URL.createObjectURL(new Blob([text],{type:'text/calendar'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Fichier agenda prêt : ouvrez-le pour ajouter les rappels')}catch(e){toast('Impossible de créer le fichier sur cet appareil')}}
+
+function concours(){
+ const d=D(),t0=Date.parse(today());
+ const mine=[...S.concours].sort((a,b)=>(a.exam||a.limit||'').localeCompare(b.exam||b.limit||''));
+ return `<button class="btn alt sm" data-a="closeSub">← Accueil</button><h1 style="margin-top:12px">Concours et examens</h1><p class="sub">Où trouver les avis officiels, et vos dates à ne pas manquer.</p>
+ <div class="card hot"><p style="margin:0"><b>Attention aux arnaques :</b> personne ne peut vous faire admettre à un concours contre de l'argent. N'utilisez que les sites officiels ci-dessous.</p></div>
+ <div class="card"><h2>Sites officiels ${SRC.off}</h2>${d.concours.channels.map(([n,u])=>`<div class="row"><div class="l"><b>${n}</b><span>${u.replace('https://','')}</span></div><a class="btn alt sm" href="${u}">Ouvrir</a></div>`).join('')}<p class="note">${d.concours.note} Liste vérifiée le ${new Date(VERIFIED).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}.</p></div>
+ <div class="card"><h2>Mes concours ${SRC.me}</h2>
+ ${mine.length?mine.map(x=>{const L=x.limit?Math.round((Date.parse(x.limit)-t0)/864e5):null,E=x.exam?Math.round((Date.parse(x.exam)-t0)/864e5):null;return `<div class="row"><div class="l"><b>${esc(x.n)}</b>${x.limit?`<span>Inscription avant le ${dmy(x.limit)}${L>=0?' · '+inDays(L):' · clôturée'}</span>`:''}${x.exam?`<span>Épreuve le ${dmy(x.exam)}${E>=0?' · '+inDays(E):''}</span>`:''}</div><button class="btn alt sm" data-a="delConc" data-id="${x.id}" aria-label="Supprimer">✕</button></div>`}).join(''):'<p class="empty">Notez les concours qui vous intéressent : Dalal vous rappelle les dates.</p>'}
+ <form id="concForm"><label for="cn">Nom du concours</label><input id="cn" required maxlength="60" placeholder="ex. ENA cycle B, Police, CAFOP…">
+ <div class="grid2"><div><label for="cl">Date limite d'inscription</label><input id="cl" type="date"></div><div><label for="ce">Date de l'épreuve</label><input id="ce" type="date"></div></div>
+ <button class="btn full">Ajouter</button></form>
+ ${mine.length?'<button class="btn alt full" data-a="icsConc">Ajouter ces dates à mon agenda</button>':''}</div>`;
+}
+
+function forfaits(){
+ const d=D();
+ const offers=S.offers.filter(o=>o.country===S.country).map(o=>({...o,pg:o.go>0?o.price/o.go:Infinity,pd:o.days>0?o.price/o.days:Infinity})).sort((a,b)=>a.pg-b.pg);
+ return `<button class="btn alt sm" data-a="closeSub">← Accueil</button><h1 style="margin-top:12px">Forfaits et transferts</h1><p class="sub">Comparez avant de payer.</p>
+ <div class="card"><h2>Quel forfait internet est le moins cher ?</h2><p class="sub" style="margin:6px 0 0">Recopiez les offres que vous voyez (SMS, menu #, publicité). Dalal calcule le prix par Go.</p>
+ ${offers.length?offers.map((o,i)=>`<div class="row"><div class="l"><b>${esc(o.n)}${i===0&&offers.length>1?' <span class="tag off">Le moins cher au Go</span>':''}</b><span>${f(o.price)} F · ${String(o.go).replace('.',',')} Go · ${o.days} jour(s) · ${o.pd<Infinity?f(o.pd)+' F/jour':''}</span></div><div style="text-align:right"><b class="nw">${o.pg<Infinity?f(o.pg)+' F/Go':'—'}</b><br><button class="btn alt sm" data-a="delOffer" data-id="${o.id}" aria-label="Supprimer">✕</button></div></div>`).join(''):''}
+ <form id="offForm"><label for="on">Nom de l'offre</label><input id="on" required maxlength="40" placeholder="ex. Pass semaine">
+ <div class="grid2"><div><label for="op">Prix (FCFA)</label><input id="op" type="number" min="25" required></div><div><label for="og">Internet (Go)</label><input id="og" type="number" min="0.05" step="0.05" required></div></div>
+ <label for="od">Validité (jours)</label><input id="od" type="number" min="1" value="7" required><button class="btn full">Comparer</button></form>
+ ${d.catalogue?`<p class="note">${d.catalogue}</p>`:''}</div>
+ <div class="card"><h2>Combien coûte un envoi ou un retrait ?</h2>
+ <form id="feeForm"><div class="grid2"><div><label for="fa">Montant (FCFA)</label><input id="fa" type="number" min="100" required value="${ui.fa||50000}"></div><div><label for="fr">Frais (%)</label><input id="fr" type="number" min="0" step="0.1" required value="${ui.fr??1}"></div></div>
+ <label for="ff">Frais fixes (FCFA)</label><input id="ff" type="number" min="0" value="${ui.ff||0}"><button class="btn full">Calculer</button></form>
+ ${ui.fa?(()=>{const fee=Math.round(ui.fa*ui.fr/100+(+ui.ff||0));return `<div class="row" style="margin-top:8px"><div class="l"><b>Frais</b><span>${String(ui.fr).replace('.',',')} %${ui.ff?' + '+f(ui.ff)+' F':''}</span></div><b class="nw">${f(fee)} FCFA</b></div><div class="row"><div class="l"><b>Il reste au destinataire</b><span>si les frais sont pris sur le montant</span></div><b class="nw">${f(ui.fa-fee)} FCFA</b></div>`})():''}
+ <details class="why"><summary>Exemples de frais publiés ${SRC.off}</summary><ul><li>Wave (novembre 2026) : retrait chez un agent 1 % ; envoi vers une autre banque ou un autre portefeuille (réseau PI-SPI) gratuit jusqu'à 8 000 FCFA cumulés par jour, puis 0,8 % plus taxes.</li></ul><p>Les grilles des autres opérateurs changent souvent : vérifiez-les dans leur appli avant d'envoyer.</p></details></div>`;
+}
+
+/* ---------- Partage, contributions, parrainage ---------- */
+const APPURL=/^https?:$/.test(location.protocol)&&!/claude|localhost|127\.0\.0\.1/.test(location.host)?location.origin+location.pathname.replace(/index\.html$/,''):'';
+const wa=t=>'https://wa.me/?text='+encodeURIComponent(t+'\n— via Dalal'+(APPURL?' : '+APPURL:''));
+const waBtn=(t,label='Partager sur WhatsApp')=>`<a class="btn alt sm" href="${wa(t)}" target="_blank" rel="noopener">${label}</a>`;
+function level(){const n=S.fares.length+S.prices.length+S.outages.length;const L=[[30,'Pilier du quartier'],[10,'Voisin de confiance'],[3,'Voisin utile'],[0,'Nouveau voisin']].find(([m])=>n>=m);const next=[3,10,30].find(m=>m>n);return {n,name:L[1],next}}
+function myCode(){if(!S.code){S.code=('DL'+Math.random().toString(36).slice(2,7)).toUpperCase();save()}return S.code}
+const betVisible=()=>S.bet.show===null?D().betting.def:S.bet.show;
+
+/* ---------- Installation sur l'écran d'accueil et hors connexion ---------- */
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(S.onboarded)render()});
+window.addEventListener('appinstalled',()=>{deferredInstall=null;toast('Dalal est installé');render()});
+window.addEventListener('online',()=>render());window.addEventListener('offline',()=>render());
+const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+const ios=()=>/iphone|ipad|ipod/i.test(navigator.userAgent);
+function installBlock(){if(standalone()||!/^https?:$/.test(location.protocol))return '';return `<h2 style="margin-top:20px">Installer Dalal</h2><p style="margin:6px 0 0">Ajoutez Dalal à l'écran d'accueil : il s'ouvre comme une appli, en un geste, et fonctionne sans connexion.</p>${deferredInstall?'<button class="btn full" data-a="install">Installer sur ce téléphone</button>':`<p class="note">${ios()?'Sur iPhone : touchez le bouton Partager, puis « Sur l\'écran d\'accueil ».':'Dans Chrome : menu ⋮ en haut à droite, puis « Ajouter à l\'écran d\'accueil » ou « Installer l\'appli ».'}</p>`}`}
+function topBanners(){
+ const off=!navigator.onLine?`<div class="card" style="border-left:5px solid var(--y);margin-top:0"><b>Hors connexion</b><p class="note" style="margin:4px 0 0">Tout fonctionne : ce que vous notez reste sur le téléphone. Prix et numéros officiels vérifiés le ${new Date(VERIFIED).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}.</p></div>`:'';
+ const ins=deferredInstall&&!standalone()&&!S.installLater?`<div class="card" style="margin-top:0;margin-bottom:12px"><b>Installer Dalal sur ce téléphone</b><p class="note" style="margin:4px 0 0">Une icône sur l'écran d'accueil, et l'appli marche même sans internet.</p><div class="btns"><button class="btn sm" data-a="install">Installer</button><button class="btn alt sm" data-a="installLater">Plus tard</button></div></div>`:'';
+ return off+ins}
+
+/* ---------- Brief du jour ---------- */
+function brief(){
+ const p=place(S.q)||D().places[0],now=new Date(),hn=now.getUTCHours()+now.getUTCMinutes()/60;
+ const pr=S.prayer?prayerTimes(p[1],p[2],now).filter(x=>x[0]!=='Lever du soleil').find(x=>x[2]>hn):null;
+ const cuts=S.demo?exampleCuts(S.q,today()):[],nc=cuts.find(([a,b])=>b>now.getHours());
+ const fe=upcoming().find(e=>e.days<=30&&remindOn(e.k)),myCut=S.outages.filter(o=>o.kind==='courant'&&o.q===S.q&&o.date.startsWith(today())).at(-1);
+ const cc=S.concours.map(x=>[x.n,x.limit]).filter(([,d])=>d&&Date.parse(d)>=Date.parse(today())).sort((a,b)=>a[1].localeCompare(b[1]))[0];
+ const month=now.toISOString().slice(0,7),bm=S.budget.filter(b=>b.date.startsWith(month)),left=bm.reduce((s,b)=>s+(b.type==='in'?b.amount:-b.amount),0);
+ const L=[pr&&['Prière',`${pr[0].split(' (')[0]} à ${pr[1]}`],S.demo?['Courant',nc?`Coupure prévue ${nc[0]} h – ${nc[1]} h (exemple)`:'Pas de coupure annoncée (exemple)']:(myCut&&['Courant',`Coupure notée chez vous à ${hhmm(myCut.date)}`]),fe&&['Fête',`${fe.n} ${inDays(fe.days)}${fe.est?' (±1 j)':''}`],cc&&['Concours',`${cc[0]} : inscription avant le ${dmy(cc[1])}`],bm.length&&['Budget',`Reste du mois : ${f(left)} FCFA`]].filter(Boolean);
+ const txt=`Mon brief Dalal · ${S.q}, ${now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}\n`+L.map(([,t])=>'• '+t).join('\n');
+ return `<div class="card" style="background:var(--gd);color:#fff;border:0"><h2 style="color:#fff">Votre journée en 10 secondes</h2>${L.map(([i,t])=>`<p style="margin:8px 0 0"><b>${i}</b> · ${esc(t)}</p>`).join('')}<div class="btns"><a class="btn sm" style="background:#fff;color:var(--gd)" href="${wa(txt)}" target="_blank" rel="noopener">Envoyer à la famille</a></div></div>`;
+}
+
+/* ---------- Paris sportifs : jeu responsable ---------- */
+function paris(){
+ const d=D().betting,B=S.bet,back='<button class="btn alt sm" data-a="closeSub">← Accueil</button>';
+ if(!B.adult)return `${back}<h1 style="margin-top:12px">Paris sportifs</h1><div class="card hot"><h2>Réservé aux 18 ans et plus</h2><p style="margin:6px 0 0">Les jeux d'argent sont interdits aux mineurs.</p><div class="btns"><button class="btn" data-a="betAdult">J'ai 18 ans ou plus</button><button class="btn alt" data-a="closeSub">Retour</button></div></div>`;
+ if(B.pauseUntil&&Date.parse(B.pauseUntil)>Date.now())return `${back}<h1 style="margin-top:12px">Paris sportifs</h1><div class="card"><h2>Pause en cours</h2><p style="margin:6px 0 0">Vous avez choisi de faire une pause jusqu'au <b>${longDate(B.pauseUntil.slice(0,10))}</b>. Bravo pour cette décision.</p><p class="note">${d.help}</p></div>`;
+ const month=new Date().toISOString().slice(0,7),rows=B.log.filter(r=>r.date.startsWith(month));
+ const mise=rows.filter(r=>r.t==='mise').reduce((s,r)=>s+r.a,0),gain=rows.filter(r=>r.t==='gain').reduce((s,r)=>s+r.a,0),net=gain-mise,over=B.limit>0&&mise>=B.limit;
+ return `${back}<h1 style="margin-top:12px">Paris sportifs</h1><p class="sub">Jouer en gardant le contrôle : votre budget, les sites autorisés, la pause.</p>
+ <div class="card ${over?'hot':''}"><h2>Mon budget de jeu ce mois</h2>
+ <div class="row"><span>Misé</span><b class="nw">${f(mise)} FCFA</b></div><div class="row"><span>Gagné</span><b class="nw">${f(gain)} FCFA</b></div><div class="row"><b>Résultat</b><b class="nw" style="color:${net<0?'var(--r)':'var(--g)'}">${net>0?'+':''}${f(net)} FCFA</b></div>
+ ${B.limit>0?`<div style="height:10px;background:var(--soft);border-radius:5px;margin-top:8px"><div style="height:10px;width:${Math.min(100,mise/B.limit*100)}%;background:${over?'var(--r)':'var(--gd)'};border-radius:5px"></div></div><p class="note">${over?'<b>Limite atteinte.</b> Le mieux est d\'arrêter pour ce mois.':`Limite : ${f(B.limit)} FCFA · reste ${f(B.limit-mise)} FCFA`}</p>`:'<p class="note">Fixez une limite mensuelle : Dalal vous prévient quand elle est atteinte.</p>'}
+ <form id="betForm"><div class="grid2"><div><label for="bt2">Type</label><select id="bt2"><option value="mise">Mise</option><option value="gain">Gain</option></select></div><div><label for="ba2">Montant (FCFA)</label><input id="ba2" type="number" min="25" required></div></div><button class="btn full">Noter</button></form>
+ <form id="limForm"><label for="bl2">Limite mensuelle (FCFA)</label><div class="swap"><input id="bl2" type="number" min="0" step="500" value="${B.limit||''}" placeholder="ex. 5000"><button class="btn sm">OK</button></div></form></div>
+ <div class="card"><h2>Ce site est-il autorisé ? ${SRC.off}</h2><p style="margin:6px 0 0">Régulateur : ${d.reg}.</p>
+ ${d.list?`<input id="betq" type="search" placeholder="Nom du site" style="margin-top:10px" aria-label="Chercher un site"><div id="betres"></div><details><summary>Les ${d.list.length} plateformes autorisées (liste du ${d.since})</summary><p>${d.list.map(esc).join(' · ')}</p></details>`:''}
+ <p class="note">${d.note} <a href="${d.url}">Source</a>.</p></div>
+ <div class="card"><h2>Faire une pause</h2><p style="margin:6px 0 0">La rubrique se ferme pendant la durée choisie.</p><div class="btns"><button class="btn alt sm" data-a="betPause" data-i="7">7 jours</button><button class="btn alt sm" data-a="betPause" data-i="30">30 jours</button><button class="btn alt sm" data-a="betPause" data-i="90">3 mois</button></div></div>
+ <details class="why"><summary>Signes que le jeu devient un problème</summary><ul><li>Vous misez de l'argent prévu pour la famille, le loyer ou la tontine.</li><li>Vous rejouez pour « récupérer » vos pertes.</li><li>Vous cachez vos paris à vos proches.</li><li>Vous empruntez pour jouer.</li></ul><p>${d.help}</p></details>`;
+}
+
+/* ---------- Heures de prière : calcul astronomique (méthode Ligue islamique mondiale : Fajr 18°, Icha 17°, Asr ombre simple) ---------- */
+function prayerTimes(lat,lng,date){
+ const rad=x=>x*Math.PI/180,deg=x=>x*180/Math.PI,fix=(a,b)=>((a%b)+b)%b;
+ const jd=Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate())/864e5+2440587.5-lng/360;
+ const D=jd-2451545,g=rad(fix(357.529+0.98560028*D,360)),q=fix(280.459+0.98564736*D,360);
+ const L=rad(fix(q+1.915*Math.sin(g)+0.020*Math.sin(2*g),360)),e=rad(23.439-0.00000036*D);
+ const RA=fix(deg(Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)))/15,24),decl=Math.asin(Math.sin(e)*Math.sin(L));
+ const eqt=q/15-RA,noon=fix(12-lng/15-eqt,24),la=rad(lat);
+ const T=a=>deg(Math.acos((-Math.sin(rad(a))-Math.sin(decl)*Math.sin(la))/(Math.cos(decl)*Math.cos(la))))/15;
+ const asrA=-deg(Math.atan(1/(1+Math.tan(Math.abs(la-decl)))));
+ const hm=x=>{const m=Math.round(fix(x,24)*60);return String(Math.floor(m/60)%24).padStart(2,'0')+' h '+String(m%60).padStart(2,'0')};
+ const N=S.country==='sn'?['Fajar (Fajr)','Lever du soleil','Tisbar (Dhuhr)','Takusan (Asr)','Timis (Maghrib)','Guéwé (Icha)']:['Fajr','Lever du soleil','Dhuhr','Asr','Maghrib','Icha'];
+ return [noon-T(18),noon-T(0.833),noon+1/60,noon+T(asrA),noon+T(0.833),noon+T(17)].map((x,i)=>[N[i],hm(x),x]);
+}
+function home(){
+ const d=D(),now=new Date(),h=now.getHours();
+ const cuts=S.demo?exampleCuts(S.q,today()):[];
+ const off=new Set();cuts.forEach(([a,b])=>{for(let i=a;i<b;i++)off.add(i)});
+ const mine=S.outages.filter(o=>o.date.startsWith(today())&&o.q===S.q&&o.kind==='courant');
+ const rep=new Set(mine.map(o=>new Date(o.date).getHours()));
+ const next=cuts.find(([a,b])=>b>h);
+ let msg=S.demo?(next?(next[0]<=h?`Coupure en cours jusqu'à ${next[1]} h.`:`Coupure prévue de ${next[0]} h à ${next[1]} h.`):(cuts.length?'Plus de coupure prévue aujourd\'hui.':'Aucune coupure prévue aujourd\'hui.')):(mine.length?`Vous avez noté une coupure aujourd'hui à ${hhmm(mine.at(-1).date)}.`:`Dalal ne reçoit pas encore les annonces de ${d.power} : consultez sa page officielle ci-dessous.`);
+ const U=d.util;
+ const month=now.toISOString().slice(0,7),bm=S.budget.filter(b=>b.date.startsWith(month));
+ const spent=bm.filter(b=>b.type==='out').reduce((s,b)=>s+b.amount,0),earned=bm.filter(b=>b.type==='in').reduce((s,b)=>s+b.amount,0);
+ const riz=d.official.riz,rr=S.prices.filter(p=>p.country===S.country&&p.item==='riz'&&p.date.startsWith(today())).map(p=>p.price);
+ return `${topBanners()}<h1>${tr('hi')}${S.name?', '+esc(S.name):''}</h1>
+ ${brief()}
+ <p class="sub" style="margin-top:14px">Que voulez-vous faire ?</p>
+ <div class="tiles">
+  <button class="tile" data-go="move">${ic('move',28)}Prix d'un trajet<span>D'un quartier à un autre</span></button>
+  <button class="tile" data-go="health">${ic('health',28)}Urgences et pharmacies<span>Numéros et garde de nuit</span></button>
+  <button class="tile" data-go="papers">${ic('papers',28)}Mes démarches<span>Quoi apporter, où aller</span></button>
+  <button class="tile" data-go="tontine">${ic('tontine',28)}Ma tontine<span>Qui a payé, à qui le tour</span></button>
+  <button class="tile" data-sub="fetes">${ic('cal',28)}Fêtes et rappels<span>Tabaski, Magal, Gamou…</span></button>
+  <button class="tile" data-sub="concours">${ic('conc',28)}Concours et examens<span>Sites officiels, vos dates</span></button>
+  <button class="tile" data-sub="forfaits">${ic('phone',28)}Forfaits et transferts<span>Comparer avant de payer</span></button>
+  <button class="tile" data-a="budget">${ic('budget',28)}Mon budget<span>Où part l'argent</span></button>
+  ${betVisible()?`<button class="tile" data-sub="paris">${ic('ball',28)}Paris sportifs<span>Budget, sites autorisés, pause</span></button>`:''}
+  <button class="tile" data-a="invite">${ic('gift',28)}Inviter un ami<span>${level().name} · ${level().n} contribution(s)</span></button>
+ </div>
+ ${(()=>{const soon=upcoming().filter(e=>e.days<=7&&remindOn(e.k));const cs=S.concours.flatMap(x=>[[x.n+' : fin des inscriptions',x.limit],[x.n+' : épreuve',x.exam]]).filter(([,d])=>d&&(Date.parse(d)-Date.parse(today()))/864e5>=0&&(Date.parse(d)-Date.parse(today()))/864e5<=7);return soon.length||cs.length?`<div class="card" style="border-left:5px solid var(--y)"><h2>Rappels de la semaine</h2>${soon.map(e=>`<div class="row"><div class="l"><b>${e.n}</b><span>${longDate(e.date)}${e.est?' · date estimée ±1 jour':''}</span></div><b class="nw">${inDays(e.days)}</b></div>`).join('')}${cs.map(([n,d])=>`<div class="row"><div class="l"><b>${esc(n)}</b><span>${longDate(d)}</span></div><b class="nw">${inDays(Math.round((Date.parse(d)-Date.parse(today()))/864e5))}</b></div>`).join('')}</div>`:''})()}
+ <div class="card ${next||mine.length?'hot':''}"><h2>Électricité et eau à ${esc(S.q)} ${S.demo?SRC.ex:''}</h2>
+ ${S.demo||mine.length?`<div class="day">${Array.from({length:24},(_,i)=>`<i class="${off.has(i)?'off':rep.has(i)?'rep':''} ${i===h?'now':''}" title="${i} h"></i>`).join('')}</div>
+ <div class="ticks"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div>`:''}
+ <p style="margin:10px 0 0;font-weight:600">${msg}</p>${CLOUD?'<div id="cloudCuts"></div>':''}
+ ${mine.length?`<p class="note" style="margin-top:4px">${mine.length} coupure(s) notée(s) aujourd'hui${S.demo?' (hachures)':''}.</p>`:''}
+ <div class="btns"><button class="btn warn sm" data-a="outage">Le courant est coupé chez moi</button><button class="btn alt sm" data-a="water">Pas d'eau</button></div>
+ <div class="row" style="margin-top:10px"><div class="l"><b>${U.power.n}</b><span>${U.power.d}</span></div><a class="btn sm" href="tel:${U.power.tel.replace(/\s/g,'')}">${U.power.tel}</a></div>
+ <div class="row"><div class="l"><b>${U.water.n}</b><span>${U.water.d}</span></div><a class="btn sm" href="tel:${U.water.tel.replace(/\s/g,'')}">${U.water.tel}</a></div>
+ <p class="note"><a href="${U.power.page}">${U.power.pageN}</a> : coupures programmées et travaux. ${SRC.off}</p>
+ <details class="why"><summary>D'où vient cette information ?</summary>
+ ${S.demo?`<p><b>Le planning rouge est un exemple</b> : vous avez activé l'affichage des exemples dans les réglages.</p>`:''}
+ <p>Les numéros de ${d.power} et de ${U.water.n} viennent de leurs pages officielles (vérifiés le 30 novembre 2026).</p>
+ <p>Quand vous appuyez sur « Le courant est coupé », Dalal note l'heure sur votre téléphone et vous propose d'appeler ${d.power} et de prévenir vos voisins sur WhatsApp. ${CLOUD?'Votre signalement est aussi envoyé, de façon anonyme (quartier et heure seulement), pour que vos voisins voient la coupure.':'Le partage des signalements entre voisins s\'active dès que le serveur Dalal est en service.'}</p></details></div>
+ ${S.prayer?prayerCard():''}
+ <div class="card"><h2>Prix du riz aujourd'hui</h2>
+ ${riz?`<div class="row"><div class="l"><b>${riz.n}</b><span>${riz.where} · depuis le ${riz.since}</span></div><div style="text-align:right"><b class="nw">${f(riz.p)} FCFA/kg</b><br>${SRC.off}</div></div>
+ <div class="row"><div class="l"><b>Prix payé selon vos signalements</b><span>${rr.length?rr.length+' signalement(s) aujourd\'hui':'aucun signalement aujourd\'hui'}</span></div><b class="nw">${rr.length?f(median(rr))+' FCFA':'—'}</b></div>
+ ${CLOUD?'<div id="cloudRiz"></div>':''}<p class="note">Prix plafond officiel : <a href="${riz.url}">${riz.src}</a>. Un commerçant vend plus cher ? Numéro vert ${d.official.hotline}.</p>`:`<p class="sub" style="margin:6px 0 0">Les prix plafonds sont fixés par le gouvernement pour plusieurs produits (riz, huile, viande, lait). Dalal les affichera dès leur publication officielle.</p>`}
+ <button class="btn alt full" data-a="price">J'ai payé le riz aujourd'hui : signaler le prix</button></div>
+ ${d.official.fuel?`<div class="card"><h2>Carburant et gaz ${SRC.off}</h2>${d.official.fuel.items.map(([n,u,p])=>`<div class="row"><div class="l"><b>${n}</b><span>${u}</span></div><b class="nw">${f(p)} FCFA</b></div>`).join('')}<p class="note">Prix maximum à la pompe depuis le ${d.official.fuel.since} : <a href="${d.official.fuel.url}">${d.official.fuel.src}</a>. ${d.official.fuel.note}</p></div>`:''}
+ <div class="card green" data-a="budget" style="cursor:pointer"><h2 style="color:#fff">Mon budget de ${now.toLocaleDateString('fr-FR',{month:'long'})} <small style="color:#d5eee0">ouvrir</small></h2>
+ <div class="big" style="color:#fff">${f(earned-spent)} FCFA</div><p class="sub">${f(earned)} reçus · ${f(spent)} dépensés</p></div>`;
+}
+
+function prayerCard(){
+ const p=place(S.q)||D().places[0],now=new Date(),t=prayerTimes(p[1],p[2],now),hn=now.getUTCHours()+now.getUTCMinutes()/60;
+ const nx=t.filter(x=>x[0]!=='Lever du soleil').find(x=>x[2]>hn);
+ return `<div class="card"><h2>Heures de prière à ${esc(p[5]==='Yamoussoukro'?'Yamoussoukro':p[5])} <small>${nx?'prochaine : '+nx[0].split(' (')[0]+' à '+nx[1]:'demain : '+t[0][1]}</small></h2>
+ ${t.map(([n,h,x])=>`<div class="row" ${nx&&nx[0]===n?'style="font-weight:700"':''}><span>${n}</span><span class="nw">${h}</span></div>`).join('')}
+ <div class="btns">${waBtn(`Heures de prière à ${p[5]} (${new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long'})})\n`+t.filter(x=>x[0]!=='Lever du soleil').map(([n,h])=>`${n.split(' (')[0]} : ${h}`).join('\n'))}</div>
+ <details class="why"><summary>Comment ces heures sont calculées ?</summary><p>Calcul astronomique à partir de la position de votre quartier (méthode de la Ligue islamique mondiale). Ce sont les heures de <b>début</b> de chaque prière : l'heure fixée par votre mosquée peut être plus tardive de quelques minutes. Vous pouvez masquer ce bloc dans les réglages.</p></details></div>`;
+}
+function move(){
+ const d=D(),names=d.places.map(p=>p[0]);
+ if(!ui.from)ui.from=names.includes(S.q)?S.q:names[0];
+ if(!names.includes(ui.from))ui.from=names[0];if(!ui.to||!names.includes(ui.to))ui.to=names.find(n=>n!==ui.from&&n==='Plateau')||names.find(n=>n!==ui.from);
+ const groups=[...new Set(d.places.map(p=>p[4]))];
+ const opt=sel=>groups.map(g=>`<optgroup label="${esc(g)}">${d.places.filter(p=>p[4]===g).map(p=>`<option ${p[0]===sel?'selected':''}>${esc(p[0])}</option>`).join('')}</optgroup>`).join('');
+ const same=ui.from===ui.to,dist=same?0:km(ui.from,ui.to);
+ const pair=r=>r.country===S.country&&((r.from===ui.from&&r.to===ui.to)||(r.from===ui.to&&r.to===ui.from));
+ let res='';
+ const pa=place(ui.from),pb=place(ui.to),inter=pa&&pb&&pa[5]!==pb[5];
+ const modes=pa&&d.cityModes&&d.cityModes[pa[5]]||d.modes;
+ if(same)res='<p class="empty">Choisissez une arrivée différente du départ.</p>';
+ else if(inter)res=`<div class="card"><h2>${esc(ui.from)} → ${esc(ui.to)} <small class="nw">environ ${Math.round(dist/5)*5} km par la route</small></h2><p style="margin:8px 0 0">${d.intercity}</p><p class="note">Pour aller jusqu'à la gare routière puis de la gare à votre destination, faites deux recherches : quartier → gare, puis gare → quartier.</p></div>`;
+ else{
+  const rows=modes.map((m,i)=>{let p=m.base+m.km*dist;if(m.cap)p=Math.min(p,m.cap);const lo=r50(p*0.85),hi=r50(p*1.1);const min=Math.round(dist/m.kmh*60+5);
+   const rep=S.fares.filter(r=>pair(r)&&r.mode===i).map(r=>r.price),md=median(rep);
+   return `<div class="row"><div class="l"><b>${m.n}</b><span>${m.d} · environ ${min} min</span>${md?`<span>Vous avez payé : ${f(md)} FCFA (${rep.length} fois)</span>`:''}${CLOUD?`<span id="cloudFare-${i}" style="color:var(--g);font-weight:600"></span>`:''}</div><b class="nw">${lo===hi?f(lo):f(lo)+' – '+f(hi)} F</b></div>`}).join('');
+  const a=place(ui.from),b=place(ui.to);
+  const brt=d.brt&&a[3]&&b[3]?`<div class="row"><div class="l"><b>BRT</b><span>Ligne Petersen – Guédiawaye, de 6 h à 21 h · vérifiez la station la plus proche</span></div><div style="text-align:right"><b class="nw">${d.brt.p1} – ${d.brt.p2} F</b><br>${SRC.off}</div></div>`:'';
+  const ter=d.ter&&(ui.from==='Aéroport AIBD'||ui.to==='Aéroport AIBD')?`<p class="note"><span class="tag off">Officiel</span> ${d.ter}</p>`:'';
+  res=`<div class="card"${CLOUD?' id="cloudFare"':''}><h2>${esc(ui.from)} → ${esc(ui.to)} <small class="nw">environ ${String(dist).replace('.',',')} km</small></h2>${brt}${rows}${ter}${d.tip&&a[5]===d.city?`<p class="note">${d.tip}</p>`:''}
+  <details class="why"><summary>Comment ces prix sont calculés ?</summary><p>${brt?'Le BRT a un <b>tarif officiel</b>. ':''}Les autres montants sont des <b>estimations Dalal</b> : il n'existe pas de tarif officiel pour le taxi, le car rapide ou le woro-woro, le prix se négocie. Dalal part de la distance entre les deux quartiers (en ligne droite, majorée pour tenir compte des routes) et d'un prix moyen par kilomètre.</p><p>Dans le service réel, ces estimations seront remplacées par la moyenne des prix réellement payés par les usagers sur ce trajet.</p></details></div>
+  <div class="btns">${waBtn(`Prix juste ${ui.from} → ${ui.to} (≈ ${String(dist).replace('.',',')} km) selon Dalal :\n`+modes.map(m=>{let v=m.base+m.km*dist;if(m.cap)v=Math.min(v,m.cap);return `${m.n} : ${f(r50(v*0.85))} – ${f(r50(v*1.1))} F`}).join('\n'))}</div>
+  <div class="card"><h2>Combien avez-vous payé ?</h2><p class="sub">Votre prix aide vos voisins à négocier.</p>
+  <form id="fareForm"><label for="fm">Transport</label><select id="fm">${modes.map((m,i)=>`<option value="${i}">${m.n}</option>`).join('')}</select>
+  <label for="fp">Prix payé (FCFA)</label><input id="fp" type="number" inputmode="numeric" min="25" step="25" required><button class="btn full">Enregistrer mon prix</button></form></div>`;
+ }
+ const recent=S.trips.filter(t=>t.country===S.country).slice(-3).reverse();
+ return `<h1>Prix d'un trajet</h1><p class="sub">Choisissez d'où vous partez et où vous allez.</p>
+ <div class="card"><div class="swap"><div><label for="tfrom" style="margin-top:0">Je pars de</label><select id="tfrom">${opt(ui.from)}</select></div><span></span></div>
+ <div class="swap"><div><label for="tto">Je vais à</label><select id="tto">${opt(ui.to)}</select></div><button class="icon-btn" data-a="swapTrip" aria-label="Inverser départ et arrivée">⇅</button></div>
+ ${recent.length?`<p class="note">Trajets récents : ${recent.map(t=>`<button class="btn alt sm" style="margin:4px 4px 0 0" data-a="trip" data-from="${esc(t.from)}" data-to="${esc(t.to)}">${esc(t.from)} → ${esc(t.to)}</button>`).join('')}</p>`:''}</div>
+ ${res}`;
+}
+
+function health(){
+ const d=D();
+ return `<h1>Urgences et pharmacies</h1><p class="sub">Appelez d'abord en cas d'urgence.</p>
+ <div class="card hot"><h2>Numéros d'urgence ${SRC.off}</h2>
+ ${d.urgences.map(([n,num,alt])=>`<div class="call"><div class="l"><b>${n}</b>${alt?`<span class="note" style="display:block;margin:0">${alt}</span>`:''}</div><a class="btn warn" href="tel:${num}"><b class="n">${num}</b></a></div>`).join('')}
+ <p class="note">Gratuits depuis un mobile. Si l'appel ne part pas depuis l'appli, composez le numéro affiché.</p></div>
+ <div class="card"><h2>Électricité et eau ${SRC.off}</h2>${['power','water'].map(k=>{const u=d.util[k];return `<div class="call"><div class="l"><b>${u.n}</b><span class="note" style="display:block;margin:0">${u.d}</span></div><a class="btn" href="tel:${u.tel.replace(/\s/g,'')}"><b>${u.tel}</b></a></div>`}).join('')}</div>
+ <div class="card"><h2>Pharmacie de garde cette nuit</h2>
+ <p style="margin:6px 0 0">${d.phSource}</p>
+ <ol class="how"><li>Consultez la liste de la semaine${d.phSites.length?' : '+d.phSites.map(([n,u])=>`<a href="${u}">${n}</a>`).join(', '):''}.</li><li><b>Appelez la pharmacie avant de vous déplacer.</b></li><li>Enregistrez-la ci-dessous pour la retrouver hors connexion.</li></ol>
+ <details class="why"><summary>Pourquoi Dalal n'affiche pas encore la liste ?</summary><p>Dalal ne veut pas afficher une pharmacie qui n'est pas réellement de garde. Dans le service réel, la liste officielle sera chargée chaque semaine dès sa publication, puis vérifiée par téléphone par une équipe avant d'être affichée, avec la date de vérification.</p></details>
+ ${S.demo?`<div style="margin-top:10px">${SRC.ex} <span class="note">noms inventés, pour montrer l'affichage prévu</span>${d.exPh.map(([n,q])=>`<div class="row"><div class="l"><b>${n}</b><span>${q} · de garde jusqu'à samedi 9 h</span></div><span class="note nw">vérifiée hier</span></div>`).join('')}</div>`:''}</div>
+ <div class="card"><h2>Mes pharmacies ${SRC.me}</h2>
+ ${S.myPh.length?S.myPh.map(p=>`<div class="row"><div class="l"><b>${esc(p.n)}</b><span>${esc(p.q||'')}${p.note?' · '+esc(p.note):''}</span></div><div class="btns" style="margin:0"><a class="btn sm" href="tel:${esc(p.t.replace(/\s/g,''))}">${esc(p.t)}</a><button class="btn alt sm" data-a="delPh" data-id="${p.id}" aria-label="Supprimer">✕</button></div></div>`).join(''):'<p class="empty">Notez ici les pharmacies proches de chez vous.</p>'}
+ <form id="phForm"><div class="grid2"><div><label for="phn">Nom</label><input id="phn" required maxlength="40"></div><div><label for="pht">Téléphone</label><input id="pht" type="tel" required maxlength="20"></div></div>
+ <label for="phq">Quartier ou repère</label><input id="phq" maxlength="40" placeholder="ex. face au marché"><button class="btn full">Ajouter</button></form></div>`;
+}
+
+function papers(){
+ const d=D(),cat=id=>d.docs.find(k=>k.id===id);
+ const items=S.dossiers.filter(x=>cat(x.type));
+ return `<h1>Mes démarches</h1><p class="sub">Un carnet pour savoir <b>quoi apporter et où aller</b>, puis noter vous-même où vous en êtes.</p>
+ <div class="card" style="background:var(--soft);border:0"><p style="margin:0">Dalal <b>ne dépose pas</b> la demande à votre place et n'est pas relié aux administrations. C'est votre aide-mémoire.</p></div>
+ ${items.map(x=>{const c=cat(x.type),done=x.step>=STEPS.length,have=x.have||[];
+  return `<div class="card"><h2>${c.n} ${done?'<span class="tag off">Terminé</span>':`<small class="nw">étape ${x.step+1} sur ${STEPS.length}</small>`}</h2>
+  <div class="steps">${STEPS.map((_,i)=>`<i class="${i<x.step?'ok':i===x.step?'cur':''}"></i>`).join('')}</div>
+  ${done?'<p style="margin:0">Document retiré.</p>':`<p style="margin:0;font-weight:700">Maintenant : ${STEPS[x.step]}</p>`}
+  <div class="row"><div class="l"><b>Où</b><span>${c.w}</span></div></div>
+  <div class="row"><div class="l"><b>En ligne ?</b><span>${c.online}</span></div></div>
+  ${x.remind?`<div class="row"><div class="l"><b>Repasser le</b><span>${new Date(x.remind).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</span></div></div>`:''}
+  <details><summary>Pièces à apporter (${have.length}/${c.pieces.length} prêtes)</summary>${c.pieces.map((p,i)=>`<label class="chk"><input type="checkbox" data-a="piece" data-id="${x.id}" data-i="${i}" ${have.includes(i)?'checked':''}>${p}</label>`).join('')}<p class="note">Liste indicative : la liste exacte est affichée au guichet.</p></details>
+  <div class="btns">${done?'':`<button class="btn sm" data-a="step" data-id="${x.id}">C'est fait : ${STEPS[x.step].toLowerCase()}</button>`}${x.step>0?`<button class="btn alt sm" data-a="back" data-id="${x.id}">Annuler la dernière étape</button>`:''}<button class="btn alt sm" data-a="delDoc" data-id="${x.id}">Supprimer</button></div>
+  ${x.step===2&&!done?`<label for="rm-${x.id}">Date de retour donnée au guichet</label><input type="date" id="rm-${x.id}" data-a="remind" data-id="${x.id}" value="${x.remind||''}">`:''}</div>`}).join('')}
+ <div class="card"><h2>Préparer une démarche</h2><form id="docForm"><label for="dt">Quel document ?</label><select id="dt">${d.docs.map(k=>`<option value="${k.id}">${k.n}</option>`).join('')}</select><button class="btn full">Voir quoi apporter et où aller</button></form>
+ <p class="note">Informations vérifiées en novembre 2026 ; les règles peuvent changer selon les communes.</p></div>`;
+}
+
+function tontine(){
+ if(sub){const t=S.tontines.find(x=>x.id===sub);if(t)return tontineDetail(t);sub=null}
+ return `<h1>Mes tontines</h1><p class="sub">Notez les cotisations : qui a payé, à qui le tour.</p>
+ <div class="card" style="background:var(--soft);border:0"><p style="margin:0">Dalal <b>ne garde pas l'argent</b> : chacun paie comme d'habitude (main à main ou mobile money). Dalal sert de cahier commun, avec la date et l'heure.</p></div>
+ ${S.tontines.map(t=>{const paid=Object.keys(t.paid).length,ben=t.members[t.cycle%t.members.length];
+  return `<div class="card" data-a="openT" data-id="${t.id}" style="cursor:pointer"><h2>${esc(t.name)} <small class="nw">${paid}/${t.members.length} ont payé</small></h2><p class="sub" style="margin:4px 0 0">${f(t.amount)} FCFA ${t.freq} · tour ${t.cycle+1} · reçoit : <b style="color:var(--ink)">${esc(ben)}</b></p></div>`}).join('')||'<p class="empty">Pas encore de tontine.</p>'}
+ <div class="card"><h2>Créer une tontine</h2><form id="tonForm">
+ <label for="tn">Nom du groupe</label><input id="tn" required maxlength="40" placeholder="Tontine des voisines">
+ <div class="grid2"><div><label for="ta">Cotisation (FCFA)</label><input id="ta" type="number" min="500" step="500" required value="10000"></div><div><label for="tf">Fréquence</label><select id="tf"><option>par mois</option><option>par semaine</option></select></div></div>
+ <label for="tm">Membres, dans l'ordre où ils reçoivent (un par ligne)</label><textarea id="tm" rows="5" required placeholder="Awa&#10;Fatou&#10;Mariama"></textarea>
+ <button class="btn full">Créer</button></form></div>`;
+}
+const tPoint=t=>{const n=t.members.length;return `${t.name} · tour ${t.cycle+1} sur ${n}\nReçoit ce tour : ${t.members[t.cycle%n]} (${f(t.amount*n)} FCFA)\n`+t.members.map((m,k)=>`${t.paid[k]?'✅':'⏳'} ${m}${t.paid[k]?' · payé le '+dmy(t.paid[k])+' à '+hhmm(t.paid[k]):''}`).join('\n')};
+const tRelance=t=>{const n=t.members.length,un=t.members.filter((m,k)=>!t.paid[k]);return `Petit rappel ${t.name} : cotisation de ${f(t.amount)} FCFA pour le tour de ${t.members[t.cycle%n]}. Pas encore noté : ${un.join(', ')}. Merci !`};
+function tontineDetail(t){
+ const n=t.members.length,R=96,c=120,ben=t.cycle%n,pot=Object.keys(t.paid).length*t.amount;
+ const pts=t.members.map((m,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;return{x:c+R*Math.cos(a),y:c+R*Math.sin(a),m,i}});
+ const all=Object.keys(t.paid).length===n;
+ return `<button class="btn alt sm" data-a="closeT">← Mes tontines</button>
+ <h1 style="margin-top:12px">${esc(t.name)}</h1><p class="sub">${f(t.amount)} FCFA ${t.freq} · tour ${t.cycle+1} sur ${n}</p>
+ <div class="card"><svg class="ring" viewBox="0 0 240 240" role="img" aria-label="Cercle des cotisations">
+ <circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="var(--line)" stroke-width="2"/>
+ <text x="${c}" y="${c-2}" text-anchor="middle" font-size="24" font-weight="800" fill="var(--g)">${f(pot)}</text>
+ <text x="${c}" y="${c+18}" text-anchor="middle" font-size="12" fill="var(--mute)">FCFA collectés</text>
+ ${pts.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="17" fill="${t.paid[p.i]?'var(--gd)':'var(--card)'}" stroke="${p.i===ben?'var(--y)':'var(--line)'}" stroke-width="${p.i===ben?4:2}"/><text x="${p.x}" y="${p.y+4}" text-anchor="middle" font-size="12" font-weight="700" fill="${t.paid[p.i]?'#fff':'var(--ink)'}">${esc(p.m.slice(0,2))}</text>`).join('')}
+ </svg><p class="note" style="text-align:center">Vert : a payé. Cercle jaune : ${esc(t.members[ben])} reçoit ${f(t.amount*n)} FCFA ce tour-ci.</p></div>
+ <div class="card"><h2>Cotisations du tour</h2>${t.members.map((m,i)=>`<div class="row"><div class="l"><b>${esc(m)}</b><span>${t.paid[i]?'payé le '+dmy(t.paid[i])+' à '+hhmm(t.paid[i]):'pas encore payé'}</span></div>${t.paid[i]?`<button class="btn alt sm" data-a="unpay" data-id="${t.id}" data-i="${i}">Annuler</button>`:`<button class="btn sm" data-a="pay" data-id="${t.id}" data-i="${i}">A payé</button>`}</div>`).join('')}
+ ${all?`<button class="btn full" data-a="nextT" data-id="${t.id}">Tout le monde a payé : ${esc(t.members[ben])} a reçu ${f(t.amount*n)} FCFA</button>`:''}
+ <a class="btn full" href="${wa(tPoint(t))}" target="_blank" rel="noopener">Envoyer le point dans le groupe WhatsApp</a>
+ ${all?'':`<a class="btn alt full" href="${wa(tRelance(t))}" target="_blank" rel="noopener">Relancer ceux qui n'ont pas payé</a>`}
+ <button class="btn alt full" data-a="shareT" data-id="${t.id}">Copier le texte</button></div>
+ <div class="card"><h2>Tours terminés</h2>${t.history.length?t.history.slice().reverse().map(h=>`<div class="row"><div class="l"><b>Tour ${h.cycle+1} : ${esc(h.ben)}</b><span>${dmy(h.date)}</span></div><span class="nw">${f(h.total)} FCFA</span></div>`).join(''):'<p class="empty">Aucun tour terminé.</p>'}</div>
+ <button class="btn alt full" data-a="delT" data-id="${t.id}">Supprimer cette tontine</button>`;
+}
+function budget(){
+ const month=new Date().toISOString().slice(0,7),rows=S.budget.filter(b=>b.date.startsWith(month)).sort((a,b)=>b.date.localeCompare(a.date));
+ const cats={};rows.filter(r=>r.type==='out').forEach(r=>cats[r.cat]=(cats[r.cat]||0)+r.amount);
+ const tot=Object.values(cats).reduce((a,b)=>a+b,0),mx=Math.max(1,...Object.values(cats));
+ return `<button class="btn alt sm" data-a="closeB">← Accueil</button><h1 style="margin-top:12px">Budget de ${new Date().toLocaleDateString('fr-FR',{month:'long'})}</h1><p class="sub">Notez ce qui rentre et ce qui sort pour voir où part l'argent.</p>
+ <div class="card"><h2>Ajouter</h2><form id="budForm"><div class="grid2"><div><label for="bt">Type</label><select id="bt"><option value="out">Dépense</option><option value="in">Rentrée</option></select></div><div><label for="ba">Montant (FCFA)</label><input id="ba" type="number" min="25" step="25" required></div></div>
+ <label for="bc">Pour quoi ?</label><select id="bc">${['Transport','Nourriture','Électricité et eau','Crédit et internet','Santé','Tontine','Famille','Autre'].map(c=>`<option>${c}</option>`).join('')}</select>
+ <label for="bl">Note (facultatif)</label><input id="bl" maxlength="60" placeholder="ex. car rapide marché"><button class="btn full">Enregistrer</button></form></div>
+ <div class="card"><h2>Dépenses par poste <small class="nw">${f(tot)} FCFA</small></h2>${Object.keys(cats).length?Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(k)}</span><b class="nw">${f(v)} FCFA</b></div><div style="height:10px;background:var(--soft);border-radius:5px"><div style="height:10px;width:${v/mx*100}%;background:var(--gd);border-radius:5px"></div></div></div>`).join(''):'<p class="empty">Aucune dépense ce mois-ci.</p>'}</div>
+ <div class="card"><h2>Ce mois-ci</h2>${rows.length?rows.map(r=>`<div class="row"><div class="l"><b>${esc(r.label||r.cat)}</b><span>${esc(r.cat)} · ${dmy(r.date)}</span></div><span class="nw">${r.type==='in'?'+':'−'}${f(r.amount)}</span></div>`).join(''):'<p class="empty">Rien encore.</p>'}</div>`;
+}
+const VIEWS={home,move,health,papers,tontine};
+
+/* ---------- Feuilles ---------- */
+function sheet(html){$('#sheet').innerHTML=`<div class="sheet" data-a="closeSheet"><div role="dialog" aria-modal="true">${html}</div></div>`;bind()}
+function closeSheet(){$('#sheet').innerHTML=''}
+function profileSheet(first){
+ const d=DATA[S.country];
+ sheet(`${first?`<h1>Bienvenue sur Dalal</h1><p class="sub">L'appli qui vous aide au quotidien à ${d.city}.</p>
+ <ul style="padding-left:20px;margin:8px 0"><li><b>Électricité</b> : les coupures annoncées et signalées dans votre quartier.</li><li><b>Trajet</b> : le prix juste d'un quartier à un autre.</li><li><b>Santé</b> : numéros d'urgence et pharmacies.</li><li><b>Démarches</b> : quoi apporter et où aller.</li><li><b>Tontine et budget</b> : votre cahier, toujours dans la poche.</li><li><b>Prix officiels et heures de prière</b> : riz, carburant, gaz ; heures calculées pour votre quartier.</li><li><b>Fêtes et rappels, concours, forfaits</b> : Tabaski, Magal, Gamou, vos concours, le forfait le moins cher.</li></ul>
+ <p class="note" style="margin-bottom:4px">Chaque information indique sa source : <span class="tag off">Officiel</span> <span class="tag me">Saisi par vous</span> <span class="tag ex">Exemple</span></p>`:'<h1>Réglages</h1>'}
+ <form id="profForm"><label for="pn">Votre prénom (facultatif)</label><input id="pn" maxlength="30" value="${esc(S.name)}">
+ <label for="pc">Pays</label><select id="pc">${Object.entries(DATA).map(([k,v])=>`<option value="${k}" ${k===S.country?'selected':''}>${v.label}</option>`).join('')}</select>
+ <label for="pq">Votre quartier</label><select id="pq">${qOpts(S.country,S.q)}</select>
+ <label for="pl">Langue</label><select id="pl">${d.langs.map(l=>`<option value="${l}" ${l===S.lang?'selected':''}>${LANGN[l]}${l==='fr'?'':' (menus seulement)'}</option>`).join('')}</select>
+ <label class="chk" style="margin-top:12px"><input type="checkbox" id="pprayer" ${S.prayer?'checked':''}>Afficher les heures de prière</label>
+ <label class="chk"><input type="checkbox" id="pbet" ${betVisible()?'checked':''}>Afficher la rubrique « Paris sportifs » (18 ans et plus)</label>
+ <label class="chk"><input type="checkbox" id="pdemo" ${S.demo?'checked':''}>Montrer des exemples pour découvrir l'appli (planning de coupures, pharmacies fictives)</label>
+ <button class="btn full">${first?'Commencer':'Enregistrer'}</button></form>
+ ${first?'':`${installBlock()}<h2 style="margin-top:20px">Prix</h2><p style="margin:6px 0 0">Dalal est <b>gratuit</b>, sans publicité et sans inscription. Tout ce qui est dans l'appli aujourd'hui restera gratuit.</p>
+ <h2 style="margin-top:20px">Mes données</h2><p class="note">Elles restent sur ce téléphone.</p><div class="btns"><button class="btn alt sm" data-a="export">Copier une sauvegarde</button><button class="btn alt sm" data-a="import">Restaurer</button><button class="btn warn sm" data-a="reset">Tout effacer</button></div>
+ <p class="note">Version 1.7 · Informations officielles vérifiées le ${new Date(VERIFIED).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})} (mise à jour toutes les deux semaines) · Traductions wolof et dioula à faire relire par des locuteurs.</p>`}`);
+ $('#pc').onchange=e=>{const c=e.target.value;if(S.bet.show===null)$('#pbet').checked=DATA[c].betting.def;$('#pq').innerHTML=qOpts(c,null);$('#pl').innerHTML=DATA[c].langs.map(l=>`<option value="${l}">${LANGN[l]}${l==='fr'?'':' (menus seulement)'}</option>`).join('')};
+}
+function qOpts(c,sel){const P=DATA[c].places.filter(p=>!/^(Aéroport|Gare routière)/.test(p[0]));return [...new Set(P.map(p=>p[4]))].map(g=>`<optgroup label="${esc(g)}">${P.filter(p=>p[4]===g).map(p=>`<option ${p[0]===sel?'selected':''}>${esc(p[0])}</option>`).join('')}</optgroup>`).join('')}
+function seedDemo(){
+ const ci=S.country==='ci',names=ci?['Konan','Adjoua','Yao','Affoué','Kouassi','Aya']:['Awa','Fatou','Mariama','Khady','Ndeye','Aminata'];
+ const now=Date.now(),iso=x=>new Date(now-x*864e5).toISOString(),amt=ci?25000:10000;
+ S.tontines=[{id:uid(),name:ci?'Tontine du bureau':'Tontine des voisines',amount:amt,freq:'par mois',members:names,cycle:2,paid:{0:iso(3),1:iso(2),3:iso(1)},history:[{cycle:0,ben:names[0],total:amt*6,date:iso(62)},{cycle:1,ben:names[1],total:amt*6,date:iso(31)}]}];
+ S.dossiers=[{id:uid(),type:'naissance',start:iso(6),step:2,have:[0,1],remind:new Date(now+3*864e5).toISOString().slice(0,10)}];
+ S.budget=[{id:uid(),date:iso(9),type:'in',amount:ci?150000:120000,cat:'Autre',label:'Salaire'},{id:uid(),date:iso(5),type:'out',amount:amt,cat:'Tontine',label:'Cotisation'},{id:uid(),date:iso(4),type:'out',amount:8500,cat:'Transport',label:'Trajets de la semaine'},{id:uid(),date:iso(2),type:'out',amount:12000,cat:'Nourriture',label:'Marché'},{id:uid(),date:iso(1),type:'out',amount:5000,cat:'Crédit et internet',label:'Pass internet'}];
+}
+
+/* ---------- Rendu et événements ---------- */
+function render(){
+ document.body.className=S.country;
+ $('#where').textContent=`${S.q}, ${D().city}`;$('#demoTag').hidden=!S.demo;
+ $('#nav').innerHTML=Object.keys(VIEWS).map(k=>`<button data-t="${k}" aria-current="${k===tab}">${ic(k)}${tr(k)}</button>`).join('');
+ const SUBS={budget,fetes,concours,forfaits,paris};$('#main').innerHTML=tab==='home'&&SUBS[sub]?SUBS[sub]():VIEWS[tab]();
+ bind();cloudRefresh();
+}
+function bind(){
+ const on=(id,ev,fn)=>{const el=$(id);if(el)el[ev]=fn};
+ on('#tfrom','onchange',e=>{ui.from=e.target.value;render()});
+ on('#tto','onchange',e=>{ui.to=e.target.value;logTrip();render()});
+ on('#fareForm','onsubmit',e=>{e.preventDefault();S.fares.push({country:S.country,from:ui.from,to:ui.to,mode:+$('#fm').value,price:+$('#fp').value,date:new Date().toISOString()});cloudSend('tarif',{pays:S.country,depart:ui.from,arrivee:ui.to,mode:+$('#fm').value,prix:+$('#fp').value});save();toast('Merci, prix enregistré');render()});
+ on('#phForm','onsubmit',e=>{e.preventDefault();S.myPh.push({id:uid(),n:$('#phn').value.trim(),t:$('#pht').value.trim(),q:$('#phq').value.trim()});save();render()});
+ on('#docForm','onsubmit',e=>{e.preventDefault();S.dossiers.push({id:uid(),type:$('#dt').value,start:new Date().toISOString(),step:0,have:[],remind:null});save();render()});
+ on('#tonForm','onsubmit',e=>{e.preventDefault();const m=$('#tm').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,30);if(m.length<2){toast('Il faut au moins 2 membres');return}const t={id:uid(),name:$('#tn').value.trim(),amount:+$('#ta').value,freq:$('#tf').value,members:m,cycle:0,paid:{},history:[]};S.tontines.push(t);save();sub=t.id;render()});
+ on('#budForm','onsubmit',e=>{e.preventDefault();S.budget.push({id:uid(),date:new Date().toISOString(),type:$('#bt').value,amount:+$('#ba').value,cat:$('#bc').value,label:$('#bl').value.trim()});save();render()});
+ on('#prForm','onsubmit',e=>{e.preventDefault();S.prices.push({country:S.country,item:'riz',price:+$('#pp').value,date:new Date().toISOString()});cloudSend('prix',{pays:S.country,quartier:S.q,produit:'riz',prix:+$('#pp').value});save();closeSheet();toast('Merci, prix enregistré');render()});
+ on('#profForm','onsubmit',e=>{e.preventDefault();const first=!S.onboarded;S.name=$('#pn').value.trim();if(S.country!==$('#pc').value){ui={from:null,to:null}}S.country=$('#pc').value;S.q=$('#pq').value;S.lang=$('#pl').value;S.demo=$('#pdemo').checked;S.prayer=$('#pprayer').checked;{const want=$('#pbet').checked;S.bet.show=want===DATA[$('#pc').value].betting.def&&S.bet.show===null?null:want}if(first){S.onboarded=true}save();closeSheet();render()});
+ bindExtra();
+ document.querySelectorAll('input[data-a=remind][data-id]').forEach(el=>el.onchange=()=>{const x=S.dossiers.find(d=>d.id===el.dataset.id);x.remind=el.value||null;save();render()});
+}
+function bindExtra(){
+ const on=(id,ev,fn)=>{const el=$(id);if(el)el[ev]=fn};
+ on('#betForm','onsubmit',e=>{e.preventDefault();S.bet.log.push({t:$('#bt2').value,a:+$('#ba2').value,date:new Date().toISOString()});save();render()});
+ on('#limForm','onsubmit',e=>{e.preventDefault();S.bet.limit=+$('#bl2').value||0;save();render()});
+ on('#betq','oninput',e=>{const q=e.target.value.trim().toLowerCase(),L=D().betting.list,r=$('#betres');if(!q){r.textContent='';return}const hit=L.filter(n=>n.toLowerCase().includes(q));r.innerHTML=hit.length?`<p style="margin:8px 0 0;color:var(--g);font-weight:700">✓ Autorisé : ${hit.map(esc).join(', ')}</p>`:`<p style="margin:8px 0 0;color:var(--r);font-weight:700">✗ « ${esc(e.target.value)} » n'est pas dans la liste officielle : site à éviter.</p>`});
+ on('#concForm','onsubmit',e=>{e.preventDefault();S.concours.push({id:uid(),n:$('#cn').value.trim(),limit:$('#cl').value||null,exam:$('#ce').value||null});save();render()});
+ on('#offForm','onsubmit',e=>{e.preventDefault();S.offers.push({id:uid(),country:S.country,n:$('#on').value.trim(),price:+$('#op').value,go:+$('#og').value,days:+$('#od').value});save();render()});
+ on('#feeForm','onsubmit',e=>{e.preventDefault();ui.fa=+$('#fa').value;ui.fr=+$('#fr').value;ui.ff=+$('#ff').value;render()});
+}
+function logTrip(){if(ui.from&&ui.to&&ui.from!==ui.to){S.trips=S.trips.filter(t=>!(t.from===ui.from&&t.to===ui.to));S.trips.push({country:S.country,from:ui.from,to:ui.to});S.trips=S.trips.slice(-10);save()}}
+document.addEventListener('click',e=>{
+ const nb=e.target.closest('nav button');if(nb){tab=nb.dataset.t;sub=null;render();$('#main').scrollTop=0;return}
+ const go=e.target.closest('[data-go]');if(go){tab=go.dataset.go;sub=null;render();$('#main').scrollTop=0;return}
+ const sb=e.target.closest('[data-sub]');if(sb){tab='home';sub=sb.dataset.sub;render();$('#main').scrollTop=0;return}
+ if(e.target.closest('#profileBtn')){profileSheet(false);return}
+ const el=e.target.closest('[data-a]');if(!el)return;
+ const a=el.dataset.a,id=el.dataset.id,i=+el.dataset.i;
+ const T_=()=>S.tontines.find(x=>x.id===id),Dc=()=>S.dossiers.find(x=>x.id===id);
+ switch(a){
+  case 'closeSheet':if(e.target===el)closeSheet();return;
+  case 'closeSheetBtn':closeSheet();return;
+  case 'outage':case 'water':{const w=a==='water',u=D().util[w?'water':'power'],t=new Date();S.outages.push({q:S.q,kind:w?'eau':'courant',date:t.toISOString()});cloudSend('signal',{pays:S.country,quartier:S.q,kind:w?'eau':'courant'});Object.keys(CACHE_C).forEach(k=>delete CACHE_C[k]);save();render();
+   sheet(`<h1>${w?'Coupure d\'eau':'Coupure de courant'} notée à ${hhmm(t)}</h1><p class="sub">Pour que la panne soit réparée, signalez-la aussi à ${u.n} (${u.d}).</p><a class="btn warn full" href="tel:${u.tel.replace(/\s/g,'')}">Appeler ${u.n} : ${u.tel}</a><a class="btn alt full" href="${wa((w?'Pas d\'eau':'Coupure de courant')+' à '+S.q+' depuis '+hhmm(t)+'. Chez vous aussi ? Pensez à appeler '+u.n+' au '+u.tel+'.')}" target="_blank" rel="noopener">Prévenir les voisins sur WhatsApp</a><button class="btn alt full" data-a="closeSheetBtn">Fermer</button>`);return}
+  case 'price':sheet(`<h1>Prix du riz payé aujourd'hui</h1><p class="sub">Prix au kilo, en FCFA.</p><form id="prForm"><label for="pp">Prix (FCFA/kg)</label><input id="pp" type="number" inputmode="numeric" min="25" step="5" required><button class="btn full">Enregistrer</button><button type="button" class="btn alt full" data-a="closeSheetBtn">Annuler</button></form>`);$('#pp').focus();return;
+  case 'budget':sub='budget';break;
+  case 'closeB':sub=null;break;
+  case 'swapTrip':[ui.from,ui.to]=[ui.to,ui.from];break;
+  case 'trip':ui.from=el.dataset.from;ui.to=el.dataset.to;break;
+  case 'delPh':S.myPh=S.myPh.filter(p=>p.id!==id);break;
+  case 'step':{const x=Dc();x.step=Math.min(x.step+1,STEPS.length);break}
+  case 'back':{const x=Dc();x.step=Math.max(0,x.step-1);break}
+  case 'piece':{const x=Dc();x.have=x.have||[];x.have=el.checked?[...new Set([...x.have,i])]:x.have.filter(v=>v!==i);save();render();return}
+  case 'remind':if(el.dataset.k){S.remind[el.dataset.k]=el.checked;save()}return;
+  case 'closeSub':sub=null;break;
+  case 'betAdult':S.bet.adult=true;break;
+  case 'betPause':S.bet.pauseUntil=new Date(Date.now()+i*864e5).toISOString();toast('Pause enregistrée');break;
+  case 'invite':{const c=myCode(),lv=level();sheet(`<h1>Inviter un ami</h1><p class="sub">Partagez Dalal à vos proches : plus il y a de voisins qui signalent les prix et les coupures, plus l'appli est utile pour tout le quartier.</p><div class="btns">${waBtn('Je t\'invite sur Dalal : prix justes des trajets, coupures, pharmacies, heures de prière, tontine… C\'est gratuit.','Inviter sur WhatsApp')}</div><h2 style="margin-top:18px">Votre niveau : ${lv.name}</h2><p class="sub" style="margin:6px 0 0">${lv.n} contribution(s) : prix signalés, trajets, coupures.${lv.next?` Encore ${lv.next-lv.n} pour le niveau suivant.`:''}</p><button class="btn alt full" data-a="closeSheetBtn">Fermer</button>`);return}
+  case 'delConc':S.concours=S.concours.filter(x=>x.id!==id);break;
+  case 'delOffer':S.offers=S.offers.filter(x=>x.id!==id);break;
+  case 'icsFetes':{const evs=upcoming().filter(x=>remindOn(x.k)).map(x=>({uid:x.k+x.date,allday:true,start:x.date.replace(/-/g,''),title:x.n+(x.est?' (date estimée)':''),desc:x.note+(x.est?' · Date estimée à un jour près, à confirmer par la commission du croissant lunaire.':''),trigger:'-PT15H'}));if(!evs.length){toast('Aucune fête cochée');return}saveFile('dalal-fetes.ics',ics(evs));return}
+  case 'icsPrayer':{const p=place(S.q)||D().places[0],evs=[];for(let i=0;i<30;i++){const day=new Date(Date.now()+i*864e5);prayerTimes(p[1],p[2],day).forEach(([n,,x],j)=>{if(j===1)return;const m=Math.round(x*60),dt=new Date(Date.UTC(day.getUTCFullYear(),day.getUTCMonth(),day.getUTCDate(),0,m));evs.push({uid:'pr'+i+'-'+j,start:dt.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',title:n,trigger:'PT0M'})})}saveFile('dalal-prieres.ics',ics(evs));return}
+  case 'icsConc':{const evs=S.concours.flatMap(x=>[x.limit&&{uid:x.id+'l',allday:true,start:x.limit.replace(/-/g,''),title:x.n+' : fin des inscriptions',trigger:'-P3D'},x.exam&&{uid:x.id+'e',allday:true,start:x.exam.replace(/-/g,''),title:x.n+' : épreuve',trigger:'-P1D'}]).filter(Boolean);saveFile('dalal-concours.ics',ics(evs));return}
+  case 'delDoc':if(el.dataset.c!=='1'){el.dataset.c='1';el.textContent='Confirmer';return}S.dossiers=S.dossiers.filter(x=>x.id!==id);break;
+  case 'openT':sub=id;break;
+  case 'closeT':sub=null;break;
+  case 'pay':T_().paid[i]=new Date().toISOString();toast('Noté avec la date et l\'heure');break;
+  case 'unpay':delete T_().paid[i];break;
+  case 'nextT':{const t=T_(),n=t.members.length;t.history.push({cycle:t.cycle,ben:t.members[t.cycle%n],total:t.amount*n,date:new Date().toISOString()});t.cycle++;t.paid={};toast('Tour terminé');break}
+  case 'shareT':{const t=T_(),txt=tPoint(t)+'\n(depuis Dalal)';const show=()=>sheet(`<h1>Texte à copier</h1><textarea rows="10" readonly>${esc(txt)}</textarea><button class="btn full" data-a="closeSheetBtn">Fermer</button>`);if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast('Copié : collez-le dans le groupe'),show);else show();return}
+  case 'delT':if(el.dataset.c!=='1'){el.dataset.c='1';el.textContent='Confirmer la suppression';return}S.tontines=S.tontines.filter(x=>x.id!==id);sub=null;break;
+  case 'install':if(deferredInstall){deferredInstall.prompt();deferredInstall.userChoice.finally(()=>{deferredInstall=null;closeSheet();render()})}return;
+  case 'installLater':S.installLater=true;break;
+  case 'export':{const txt=JSON.stringify(S);if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast('Sauvegarde copiée'),()=>{});sheet(`<h1>Sauvegarde</h1><p class="sub">Gardez ce texte (par message à vous-même) pour restaurer vos données.</p><textarea rows="8" readonly>${esc(txt)}</textarea><button class="btn full" data-a="closeSheetBtn">Fermer</button>`);return}
+  case 'import':sheet(`<h1>Restaurer</h1><textarea id="imp" rows="8" placeholder="Collez votre sauvegarde"></textarea><button class="btn full" data-a="doImport">Restaurer</button><button class="btn alt full" data-a="closeSheetBtn">Annuler</button>`);return;
+  case 'doImport':try{const v=JSON.parse($('#imp').value);if(!v||v.v!==2)throw 0;S=Object.assign(blank(),v);save();closeSheet();toast('Données restaurées');render()}catch(_){toast('Sauvegarde illisible')}return;
+  case 'reset':if(el.dataset.c!=='1'){el.dataset.c='1';el.textContent='Confirmer : tout effacer';return}S=blank();save();closeSheet();tab='home';sub=null;ui={from:null,to:null};render();profileSheet(true);return;
+  default:return;
+ }
+ save();render();
+});
+render();cloudFlush();
+if(!S.onboarded)profileSheet(true);
+try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
