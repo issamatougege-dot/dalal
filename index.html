@@ -101,6 +101,7 @@ details summary{cursor:pointer;font-weight:600;padding:6px 0}
 .call{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .call:first-of-type{border-top:0}
 .call b.n{font-size:22px}
+.call .l{flex:1 1 0}
 ol.how{padding-left:20px;margin:8px 0 0}
 ol.how li{margin:4px 0}
 @media(min-width:700px){body{background:var(--soft)}#app{background:var(--bg)}}
@@ -256,6 +257,59 @@ async function cloudRefresh(){
  if(el('cloudFare')&&ui.from&&ui.to){const v=await cloudGet('tarif_stats',{p_pays:S.country,p_a:ui.from,p_b:ui.to});(Array.isArray(v)?v:[]).forEach(r=>{const b=el('cloudFare-'+r.mode);if(b&&r.n>0)b.textContent=`Payé par ${r.n} usager${r.n>1?'s':''} : ${f(r.mediane)} FCFA (prix du milieu)`})}
 }
 window.addEventListener('online',()=>cloudFlush());
+
+/* ---------- Revenus : partenaires du quartier, Dalal Plus, tontine partagée ----------
+   BIZ (config.js) : wa = numéro WhatsApp de l'équipe Dalal, wave = lien de paiement Wave Business. */
+const BIZ=(()=>{try{return window.DALAL_BUSINESS||{}}catch(e){return {}}})();
+const PRIX={plusMois:500,plusAn:5000,quartier:5000,commune:15000,ville:40000};
+const devId=()=>{if(!S.dev){S.dev=uid()+uid();save()}return S.dev};
+const isPlus=()=>S.plusUntil&&Date.parse(S.plusUntil)>Date.now();
+const waTo=(num,t)=>'https://wa.me/'+String(num||'').replace(/\D/g,'')+'?text='+encodeURIComponent(t);
+const seenP=new Set();
+function partnerSlot(cats,title){return CLOUD?`<div class="pslot" data-pcats="${cats.join(',')}" data-ptitle="${esc(title)}"></div>`:''}
+async function fillPartners(){
+ for(const box of document.querySelectorAll('[data-pcats]')){
+  const v=await cloudGet('partenaires_proches',{p_pays:S.country,p_quartier:S.q,p_cats:box.dataset.pcats.split(',')});
+  if(!box.isConnected)continue;
+  const L=Array.isArray(v)?v:[];
+  if(!L.length){box.innerHTML='';continue}
+  box.innerHTML=`<div class="card"><h2>${box.dataset.ptitle} <span class="tag">Partenaire</span></h2>${L.length?L.map(p=>`<div class="row"><div class="l"><b>${esc(p.nom)}</b><span>${esc(p.accroche)}</span></div><div class="btns" style="margin:0">${p.tel?`<a class="btn sm" data-a="pclick" data-id="${p.id}" href="tel:${esc(p.tel.replace(/\s/g,''))}">Appeler</a>`:''}${p.whatsapp?`<a class="btn alt sm" data-a="pclick" data-id="${p.id}" href="${waTo(p.whatsapp,'Bonjour, je vous ai trouvé sur Dalal.')}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div></div>`).join(''):''}<p class="note"><button class="btn alt sm" data-sub="annoncer">Votre commerce ici ?</button> Les partenaires paient pour apparaître ; Dalal ne garantit pas leurs services.</p></div>`;
+  L.forEach(p=>{if(!seenP.has(p.id)){seenP.add(p.id);cloudCall('rpc/partenaire_evt',{p_id:p.id,p_type:'vue'})}});
+ }
+}
+async function plusRefresh(){if(!CLOUD||!S.dev)return;const v=await cloudCall('rpc/statut_plus',{p_device:S.dev});if(typeof v==='string'||v===null){const was=isPlus();S.plusUntil=typeof v==='string'?v:null;save();if(was!==isPlus())render()}}
+function plusPage(){
+ const until=isPlus()?new Date(S.plusUntil).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):null,ref=devId().slice(0,8).toUpperCase();
+ return `<button class="btn alt sm" data-a="closeSub">← Accueil</button><h1 style="margin-top:12px">Dalal Plus</h1><p class="sub">L'essentiel reste gratuit. Plus aide votre tontine et fait vivre Dalal.</p>
+ ${until?`<div class="card green"><h2 style="color:#fff">Plus est actif</h2><p class="sub">Jusqu'au ${until}. Merci de soutenir Dalal.</p></div>`:''}
+ <div class="card"><h2>Ce que Plus ajoute</h2><ul style="padding-left:20px;margin:8px 0 0"><li><b>Tontine en ligne</b> : chaque membre suit en direct, sur son téléphone, qui a payé et à qui le tour. Fini les disputes sur « j'ai payé samedi ».</li><li><b>Sauvegarde</b> : vos tontines partagées se récupèrent sur un nouveau téléphone avec votre lien.</li><li><b>Vous financez</b> la vérification des prix et des numéros officiels toutes les deux semaines.</li></ul>
+ <div class="row" style="margin-top:8px"><div class="l"><b>Mensuel</b><span>sans engagement</span></div><b class="nw">${f(PRIX.plusMois)} FCFA / mois</b></div>
+ <div class="row"><div class="l"><b>Annuel</b><span>2 mois offerts</span></div><b class="nw">${f(PRIX.plusAn)} FCFA / an</b></div></div>
+ ${CLOUD?`<div class="card"><h2>1. Payer</h2>${BIZ.wave?`<a class="btn full" href="${esc(BIZ.wave)}" target="_blank" rel="noopener">Payer avec Wave</a>`:''}${BIZ.wa?`<a class="btn alt full" href="${waTo(BIZ.wa,'Bonjour, je veux Dalal Plus. Référence : '+ref)}" target="_blank" rel="noopener">Payer par Orange Money ou autre (WhatsApp)</a><p class="note">Après le paiement, envoyez la capture et votre référence <b>${ref}</b> sur WhatsApp : vous recevez votre code en quelques minutes.</p>`:'<p class="note">Le paiement ouvre très bientôt.</p>'}</div>
+ <div class="card"><h2>2. Activer mon code</h2><form id="plusForm"><label for="pcode">Code reçu</label><input id="pcode" required maxlength="20" autocomplete="off" placeholder="ex. DL-4F7K2A" style="text-transform:uppercase"><button class="btn full">Activer</button></form></div>`:'<p class="card">Dalal Plus sera disponible sur la version en ligne de l\'appli.</p>'}`;
+}
+function annoncerPage(){
+ const msg='Bonjour, je veux annoncer mon commerce sur Dalal. Nom : … Quartier : … Activité : …';
+ return `<button class="btn alt sm" data-a="closeSub">← Accueil</button><h1 style="margin-top:12px">Annoncer sur Dalal</h1><p class="sub">Pharmacies, cliniques, garages, auto-écoles, boutiques, restaurants : les habitants de votre quartier vous trouvent au moment où ils en ont besoin.</p>
+ <div class="card"><h2>Où votre annonce apparaît</h2><ul style="padding-left:20px;margin:8px 0 0"><li>Santé : pharmacies et cliniques, à côté des numéros d'urgence.</li><li>Trajet : garages, location, transport.</li><li>Accueil : « Bons plans du quartier » pour les autres commerces.</li></ul><p class="note">Toujours marquée « Partenaire ». Bouton Appeler et WhatsApp. Chaque mois, vous recevez le nombre de vues et de clics.</p></div>
+ <div class="card"><h2>Tarifs</h2><div class="row"><div class="l"><b>Quartier</b><span>visible dans 1 quartier</span></div><b class="nw">${f(PRIX.quartier)} FCFA / mois</b></div><div class="row"><div class="l"><b>Commune</b><span>jusqu'à 6 quartiers voisins</span></div><b class="nw">${f(PRIX.commune)} FCFA / mois</b></div><div class="row"><div class="l"><b>Ville</b><span>tout ${D().city}, en priorité</span></div><b class="nw">${f(PRIX.ville)} FCFA / mois</b></div><p class="note">Premier mois offert pour les 20 premiers partenaires de chaque ville. Paiement Wave ou Orange Money.</p>
+ ${BIZ.wa?`<a class="btn full" href="${waTo(BIZ.wa,msg)}" target="_blank" rel="noopener">Contacter l'équipe Dalal sur WhatsApp</a>`:'<p class="note">Contact annonceurs : bientôt disponible.</p>'}</div>`;
+}
+function tShareData(t){return {name:t.name,amount:t.amount,freq:t.freq,members:t.members,cycle:t.cycle,paid:t.paid,history:t.history.slice(-12)}}
+async function tPublish(t,quiet){if(!CLOUD||!isPlus())return false;if(!t.share){const r=()=>Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');t.share={id:r()+r().slice(0,3),key:r()+r()+r()};save()}const ok=await cloudCall('rpc/partager_tontine',{p_id:t.share.id,p_cle:t.share.key,p_device:devId(),p_data:tShareData(t)});if(!quiet)toast(ok===true?'Tontine mise en ligne':'Mise en ligne impossible pour le moment');return ok===true}
+const tLink=t=>(APPURL||location.href.split('#')[0])+'#t='+t.share.id;
+async function viewShared(id){
+ sub='voirT';tab='home';closeSheet();$('#main').innerHTML='<p class="empty">Chargement de la tontine…</p>';
+ const v=await cloudCall('rpc/voir_tontine',{p_id:id});const t=Array.isArray(v)&&v[0]?v[0].data:null,maj=Array.isArray(v)&&v[0]?v[0].maj:null;
+ if(!t){$('#main').innerHTML='<button class="btn alt sm" data-a="closeSub">← Accueil</button><p class="card">Cette tontine est introuvable. Demandez un nouveau lien au trésorier.</p>';return}
+ const n=t.members.length,paid=t.paid||{};
+ $('#main').innerHTML=`<button class="btn alt sm" data-a="closeSub">← Accueil</button><h1 style="margin-top:12px">${esc(t.name)}</h1><p class="sub">${f(t.amount)} FCFA ${esc(t.freq)} · tour ${t.cycle+1} sur ${n} · mis à jour le ${dmy(maj)} à ${hhmm(maj)}</p>
+ <div class="card"><h2>Reçoit ce tour : ${esc(t.members[t.cycle%n])}</h2>${t.members.map((m,i)=>`<div class="row"><div class="l"><b>${esc(m)}</b><span>${paid[i]?'payé le '+dmy(paid[i])+' à '+hhmm(paid[i]):'pas encore payé'}</span></div>${paid[i]?'<span class="tag off">Payé</span>':'<span class="tag">En attente</span>'}</div>`).join('')}</div>
+ <p class="note">Lecture seule : seul le trésorier peut modifier. Tontine tenue avec Dalal Plus.</p>
+ <div class="card green"><h2 style="color:#fff">Vous aussi, utilisez Dalal</h2><p class="sub">Prix justes des trajets, coupures, pharmacies de garde, heures de prière, votre propre tontine. Gratuit.</p><button class="btn" style="background:#fff;color:var(--gd)" data-a="closeSub">Découvrir l'appli</button></div>`;
+}
+function hashRoute(){const m=location.hash.match(/^#t=([a-z0-9]{8,24})$/);if(m&&CLOUD){viewShared(m[1]);return true}return false}
+window.addEventListener('hashchange',()=>{if(!hashRoute()&&sub==='voirT'){sub=null;render()}});
 
 /* ---------- Exemple de planning (version d'essai uniquement) ---------- */
 function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
@@ -447,6 +501,8 @@ function home(){
  ${CLOUD?'<div id="cloudRiz"></div>':''}<p class="note">Prix plafond officiel : <a href="${riz.url}">${riz.src}</a>. Un commerçant vend plus cher ? Numéro vert ${d.official.hotline}.</p>`:`<p class="sub" style="margin:6px 0 0">Les prix plafonds sont fixés par le gouvernement pour plusieurs produits (riz, huile, viande, lait). Dalal les affichera dès leur publication officielle.</p>`}
  <button class="btn alt full" data-a="price">J'ai payé le riz aujourd'hui : signaler le prix</button></div>
  ${d.official.fuel?`<div class="card"><h2>Carburant et gaz ${SRC.off}</h2>${d.official.fuel.items.map(([n,u,p])=>`<div class="row"><div class="l"><b>${n}</b><span>${u}</span></div><b class="nw">${f(p)} FCFA</b></div>`).join('')}<p class="note">Prix maximum à la pompe depuis le ${d.official.fuel.since} : <a href="${d.official.fuel.url}">${d.official.fuel.src}</a>. ${d.official.fuel.note}</p></div>`:''}
+ ${partnerSlot(['commerce','restauration','services','education','immobilier','finance'],'Bons plans du quartier')}
+ <div class="card" style="border-left:5px solid var(--y)"><h2>Dalal Plus ${isPlus()?'<span class="tag off">Actif</span>':''}</h2><p style="margin:6px 0 0">Votre tontine en ligne : chaque membre voit en direct qui a payé. ${f(PRIX.plusMois)} FCFA par mois.</p><div class="btns"><button class="btn sm" data-sub="plus">${isPlus()?'Voir mon abonnement':'Découvrir Plus'}</button><button class="btn alt sm" data-sub="annoncer">Annoncer mon commerce</button></div></div>
  <div class="card green" data-a="budget" style="cursor:pointer"><h2 style="color:#fff">Mon budget de ${now.toLocaleDateString('fr-FR',{month:'long'})} <small style="color:#d5eee0">ouvrir</small></h2>
  <div class="big" style="color:#fff">${f(earned-spent)} FCFA</div><p class="sub">${f(earned)} reçus · ${f(spent)} dépensés</p></div>`;
 }
@@ -491,7 +547,7 @@ function move(){
  <div class="card"><div class="swap"><div><label for="tfrom" style="margin-top:0">Je pars de</label><select id="tfrom">${opt(ui.from)}</select></div><span></span></div>
  <div class="swap"><div><label for="tto">Je vais à</label><select id="tto">${opt(ui.to)}</select></div><button class="icon-btn" data-a="swapTrip" aria-label="Inverser départ et arrivée">⇅</button></div>
  ${recent.length?`<p class="note">Trajets récents : ${recent.map(t=>`<button class="btn alt sm" style="margin:4px 4px 0 0" data-a="trip" data-from="${esc(t.from)}" data-to="${esc(t.to)}">${esc(t.from)} → ${esc(t.to)}</button>`).join('')}</p>`:''}</div>
- ${res}`;
+ ${res}${partnerSlot(['transport'],'Garages et transport')}`;
 }
 
 function health(){
@@ -506,6 +562,7 @@ function health(){
  <ol class="how"><li>Consultez la liste de la semaine${d.phSites.length?' : '+d.phSites.map(([n,u])=>`<a href="${u}">${n}</a>`).join(', '):''}.</li><li><b>Appelez la pharmacie avant de vous déplacer.</b></li><li>Enregistrez-la ci-dessous pour la retrouver hors connexion.</li></ol>
  <details class="why"><summary>Pourquoi Dalal n'affiche pas encore la liste ?</summary><p>Dalal ne veut pas afficher une pharmacie qui n'est pas réellement de garde. Dans le service réel, la liste officielle sera chargée chaque semaine dès sa publication, puis vérifiée par téléphone par une équipe avant d'être affichée, avec la date de vérification.</p></details>
  ${S.demo?`<div style="margin-top:10px">${SRC.ex} <span class="note">noms inventés, pour montrer l'affichage prévu</span>${d.exPh.map(([n,q])=>`<div class="row"><div class="l"><b>${n}</b><span>${q} · de garde jusqu'à samedi 9 h</span></div><span class="note nw">vérifiée hier</span></div>`).join('')}</div>`:''}</div>
+ ${partnerSlot(['pharmacie','sante'],'Pharmacies et cliniques près de vous')}
  <div class="card"><h2>Mes pharmacies ${SRC.me}</h2>
  ${S.myPh.length?S.myPh.map(p=>`<div class="row"><div class="l"><b>${esc(p.n)}</b><span>${esc(p.q||'')}${p.note?' · '+esc(p.note):''}</span></div><div class="btns" style="margin:0"><a class="btn sm" href="tel:${esc(p.t.replace(/\s/g,''))}">${esc(p.t)}</a><button class="btn alt sm" data-a="delPh" data-id="${p.id}" aria-label="Supprimer">✕</button></div></div>`).join(''):'<p class="empty">Notez ici les pharmacies proches de chez vous.</p>'}
  <form id="phForm"><div class="grid2"><div><label for="phn">Nom</label><input id="phn" required maxlength="40"></div><div><label for="pht">Téléphone</label><input id="pht" type="tel" required maxlength="20"></div></div>
@@ -562,6 +619,7 @@ function tontineDetail(t){
  <a class="btn full" href="${wa(tPoint(t))}" target="_blank" rel="noopener">Envoyer le point dans le groupe WhatsApp</a>
  ${all?'':`<a class="btn alt full" href="${wa(tRelance(t))}" target="_blank" rel="noopener">Relancer ceux qui n'ont pas payé</a>`}
  <button class="btn alt full" data-a="shareT" data-id="${t.id}">Copier le texte</button></div>
+ <div class="card" style="border-left:5px solid var(--y)"><h2>Tontine en ligne <span class="tag">Plus</span></h2>${t.share?`<p style="margin:6px 0 0">Vos membres suivent la tontine avec ce lien ; elle se met à jour à chaque paiement noté.</p><a class="btn full" href="${wa('Suivez notre tontine « '+t.name+' » en direct : qui a payé, à qui le tour.\n'+tLink(t))}" target="_blank" rel="noopener">Envoyer le lien au groupe</a><p class="note">Toute personne qui a le lien voit les prénoms et les paiements. Gardez-le dans le groupe.</p>`:`<p style="margin:6px 0 0">Chaque membre voit en direct, sur son téléphone, qui a payé et à qui le tour.</p><button class="btn full" data-a="tOnline" data-id="${t.id}">${isPlus()?'Mettre la tontine en ligne':'Activer avec Dalal Plus'}</button>`}</div>
  <div class="card"><h2>Tours terminés</h2>${t.history.length?t.history.slice().reverse().map(h=>`<div class="row"><div class="l"><b>Tour ${h.cycle+1} : ${esc(h.ben)}</b><span>${dmy(h.date)}</span></div><span class="nw">${f(h.total)} FCFA</span></div>`).join(''):'<p class="empty">Aucun tour terminé.</p>'}</div>
  <button class="btn alt full" data-a="delT" data-id="${t.id}">Supprimer cette tontine</button>`;
 }
@@ -596,7 +654,7 @@ function profileSheet(first){
  <button class="btn full">${first?'Commencer':'Enregistrer'}</button></form>
  ${first?'':`${installBlock()}<h2 style="margin-top:20px">Prix</h2><p style="margin:6px 0 0">Dalal est <b>gratuit</b>, sans publicité et sans inscription. Tout ce qui est dans l'appli aujourd'hui restera gratuit.</p>
  <h2 style="margin-top:20px">Mes données</h2><p class="note">Elles restent sur ce téléphone.</p><div class="btns"><button class="btn alt sm" data-a="export">Copier une sauvegarde</button><button class="btn alt sm" data-a="import">Restaurer</button><button class="btn warn sm" data-a="reset">Tout effacer</button></div>
- <p class="note">Version 1.7 · Informations officielles vérifiées le ${new Date(VERIFIED).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})} (mise à jour toutes les deux semaines) · Traductions wolof et dioula à faire relire par des locuteurs.</p>`}`);
+ <p class="note">Version 1.8 · Informations officielles vérifiées le ${new Date(VERIFIED).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})} (mise à jour toutes les deux semaines) · Traductions wolof et dioula à faire relire par des locuteurs.</p>`}`);
  $('#pc').onchange=e=>{const c=e.target.value;if(S.bet.show===null)$('#pbet').checked=DATA[c].betting.def;$('#pq').innerHTML=qOpts(c,null);$('#pl').innerHTML=DATA[c].langs.map(l=>`<option value="${l}">${LANGN[l]}${l==='fr'?'':' (menus seulement)'}</option>`).join('')};
 }
 function qOpts(c,sel){const P=DATA[c].places.filter(p=>!/^(Aéroport|Gare routière)/.test(p[0]));return [...new Set(P.map(p=>p[4]))].map(g=>`<optgroup label="${esc(g)}">${P.filter(p=>p[4]===g).map(p=>`<option ${p[0]===sel?'selected':''}>${esc(p[0])}</option>`).join('')}</optgroup>`).join('')}
@@ -613,8 +671,8 @@ function render(){
  document.body.className=S.country;
  $('#where').textContent=`${S.q}, ${D().city}`;$('#demoTag').hidden=!S.demo;
  $('#nav').innerHTML=Object.keys(VIEWS).map(k=>`<button data-t="${k}" aria-current="${k===tab}">${ic(k)}${tr(k)}</button>`).join('');
- const SUBS={budget,fetes,concours,forfaits,paris};$('#main').innerHTML=tab==='home'&&SUBS[sub]?SUBS[sub]():VIEWS[tab]();
- bind();cloudRefresh();
+ const SUBS={budget,fetes,concours,forfaits,paris,plus:plusPage,annoncer:annoncerPage};if(sub==='voirT'){bind();return}$('#main').innerHTML=tab==='home'&&SUBS[sub]?SUBS[sub]():VIEWS[tab]();
+ bind();cloudRefresh().then(fillPartners);
 }
 function bind(){
  const on=(id,ev,fn)=>{const el=$(id);if(el)el[ev]=fn};
@@ -637,6 +695,7 @@ function bindExtra(){
  on('#betq','oninput',e=>{const q=e.target.value.trim().toLowerCase(),L=D().betting.list,r=$('#betres');if(!q){r.textContent='';return}const hit=L.filter(n=>n.toLowerCase().includes(q));r.innerHTML=hit.length?`<p style="margin:8px 0 0;color:var(--g);font-weight:700">✓ Autorisé : ${hit.map(esc).join(', ')}</p>`:`<p style="margin:8px 0 0;color:var(--r);font-weight:700">✗ « ${esc(e.target.value)} » n'est pas dans la liste officielle : site à éviter.</p>`});
  on('#concForm','onsubmit',e=>{e.preventDefault();S.concours.push({id:uid(),n:$('#cn').value.trim(),limit:$('#cl').value||null,exam:$('#ce').value||null});save();render()});
  on('#offForm','onsubmit',e=>{e.preventDefault();S.offers.push({id:uid(),country:S.country,n:$('#on').value.trim(),price:+$('#op').value,go:+$('#og').value,days:+$('#od').value});save();render()});
+ on('#plusForm','onsubmit',async e=>{e.preventDefault();const v=await cloudCall('rpc/activer_plus',{p_code:$('#pcode').value.trim().toUpperCase(),p_device:devId()});if(typeof v==='string'){S.plusUntil=v;save();toast('Dalal Plus activé, merci !');render()}else toast('Code invalide ou déjà utilisé')});
  on('#feeForm','onsubmit',e=>{e.preventDefault();ui.fa=+$('#fa').value;ui.fr=+$('#fr').value;ui.ff=+$('#ff').value;render()});
 }
 function logTrip(){if(ui.from&&ui.to&&ui.from!==ui.to){S.trips=S.trips.filter(t=>!(t.from===ui.from&&t.to===ui.to));S.trips.push({country:S.country,from:ui.from,to:ui.to});S.trips=S.trips.slice(-10);save()}}
@@ -663,7 +722,7 @@ document.addEventListener('click',e=>{
   case 'back':{const x=Dc();x.step=Math.max(0,x.step-1);break}
   case 'piece':{const x=Dc();x.have=x.have||[];x.have=el.checked?[...new Set([...x.have,i])]:x.have.filter(v=>v!==i);save();render();return}
   case 'remind':if(el.dataset.k){S.remind[el.dataset.k]=el.checked;save()}return;
-  case 'closeSub':sub=null;break;
+  case 'closeSub':{const fromT=sub==='voirT';sub=null;if(location.hash.startsWith('#t='))history.replaceState(null,'',location.pathname);if(fromT&&!S.onboarded){render();profileSheet(true);return}break}
   case 'betAdult':S.bet.adult=true;break;
   case 'betPause':S.bet.pauseUntil=new Date(Date.now()+i*864e5).toISOString();toast('Pause enregistrée');break;
   case 'invite':{const c=myCode(),lv=level();sheet(`<h1>Inviter un ami</h1><p class="sub">Partagez Dalal à vos proches : plus il y a de voisins qui signalent les prix et les coupures, plus l'appli est utile pour tout le quartier.</p><div class="btns">${waBtn('Je t\'invite sur Dalal : prix justes des trajets, coupures, pharmacies, heures de prière, tontine… C\'est gratuit.','Inviter sur WhatsApp')}</div><h2 style="margin-top:18px">Votre niveau : ${lv.name}</h2><p class="sub" style="margin:6px 0 0">${lv.n} contribution(s) : prix signalés, trajets, coupures.${lv.next?` Encore ${lv.next-lv.n} pour le niveau suivant.`:''}</p><button class="btn alt full" data-a="closeSheetBtn">Fermer</button>`);return}
@@ -675,9 +734,11 @@ document.addEventListener('click',e=>{
   case 'delDoc':if(el.dataset.c!=='1'){el.dataset.c='1';el.textContent='Confirmer';return}S.dossiers=S.dossiers.filter(x=>x.id!==id);break;
   case 'openT':sub=id;break;
   case 'closeT':sub=null;break;
-  case 'pay':T_().paid[i]=new Date().toISOString();toast('Noté avec la date et l\'heure');break;
-  case 'unpay':delete T_().paid[i];break;
-  case 'nextT':{const t=T_(),n=t.members.length;t.history.push({cycle:t.cycle,ben:t.members[t.cycle%n],total:t.amount*n,date:new Date().toISOString()});t.cycle++;t.paid={};toast('Tour terminé');break}
+  case 'pay':T_().paid[i]=new Date().toISOString();toast('Noté avec la date et l\'heure');if(T_().share)tPublish(T_(),true);break;
+  case 'unpay':delete T_().paid[i];if(T_().share)tPublish(T_(),true);break;
+  case 'tOnline':{const t=T_();if(!isPlus()){sub='plus';tab='home';break}tPublish(t).then(()=>{save();render()});return}
+  case 'pclick':cloudCall('rpc/partenaire_evt',{p_id:id,p_type:'clic'});return;
+  case 'nextT':{const t=T_(),n=t.members.length;t.history.push({cycle:t.cycle,ben:t.members[t.cycle%n],total:t.amount*n,date:new Date().toISOString()});t.cycle++;t.paid={};toast('Tour terminé');if(t.share)tPublish(t,true);break}
   case 'shareT':{const t=T_(),txt=tPoint(t)+'\n(depuis Dalal)';const show=()=>sheet(`<h1>Texte à copier</h1><textarea rows="10" readonly>${esc(txt)}</textarea><button class="btn full" data-a="closeSheetBtn">Fermer</button>`);if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast('Copié : collez-le dans le groupe'),show);else show();return}
   case 'delT':if(el.dataset.c!=='1'){el.dataset.c='1';el.textContent='Confirmer la suppression';return}S.tontines=S.tontines.filter(x=>x.id!==id);sub=null;break;
   case 'install':if(deferredInstall){deferredInstall.prompt();deferredInstall.userChoice.finally(()=>{deferredInstall=null;closeSheet();render()})}return;
@@ -690,8 +751,9 @@ document.addEventListener('click',e=>{
  }
  save();render();
 });
-render();cloudFlush();
-if(!S.onboarded)profileSheet(true);
+render();cloudFlush();plusRefresh();
+if(!S.onboarded&&!location.hash.startsWith('#t='))profileSheet(true);
+hashRoute();
 try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>
