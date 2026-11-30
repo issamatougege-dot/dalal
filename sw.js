@@ -1,6 +1,6 @@
 // Dalal : fonctionnement hors ligne.
 // Les fichiers de l'appli sont gardés sur le téléphone ; ils sont mis à jour dès que le réseau revient.
-const CACHE = 'dalal-v1.7';
+const CACHE = 'dalal-v1.8';
 const FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
